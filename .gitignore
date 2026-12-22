@@ -1,0 +1,6 @@
+*.sqlite*
+.env
+node_modules
+dist/banco.js
+.openai/
+app.html
