@@ -94,31 +94,20 @@ function searchResults(){
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('modal').open&&a){e.preventDefault();findPage()}if(e.key==='Escape')document.body.classList.remove('open')})
 
 async function team(){
- if(!remote||page!==6)return
+ if(!remote||page!==12)return
  let res=await fetch('/access')
  if(!res.ok){notify('No se pudo leer el acceso. Vuelve a iniciar sesión.');return}
  let {accounts,history}=await res.json()
  if(!$('team'))return
- let list=accounts.filter(x=>x.org===a.id)
- $('team').innerHTML=`<div class="line"><h2>Portal de consulta · ${esc(a.name)}</h2>${btn('Crear acceso','addReader()','users','primary')}</div><p>Acceso de lectura a los indicadores y emisiones de todos los años y contratos de esta empresa, consolidados por año. No incluye referencias, respuestas ni archivos internos.</p>
- ${table('Usuario|Vence al finalizar|Estado|Acceso',list.map(x=>`<tr><td>${esc(x.login)}</td><td>${esc(x.expiry)}</td><td>${x.expiry<today()?pill('Vencido','gray'):pill('Activo')}</td><td>${btn('Revocar',"revoke('"+x.uid+"')",'x','ghost danger')}</td></tr>`))}
+ let list=readerList=accounts.filter(x=>x.org===a.id)
+ $('team').innerHTML=`<div class="line"><h2>Portal de consulta · ${esc(a.name)}</h2></div><p>Acceso de lectura a los indicadores y emisiones de todos los años y contratos de esta empresa, consolidados por año. No incluye referencias, respuestas ni archivos internos.</p>
+ ${table('Usuario|Vence al finalizar|Estado|Acceso',list.map(x=>`<tr><td>${esc(x.login)}</td><td>${esc(x.expiry)}</td><td>${x.expiry<today()?pill('Vencido','gray'):pill('Activo')}</td><td>${btn('Cambiar clave',"addReader('"+x.uid+"')",'pencil','ghost')}${btn('Revocar',"revoke('"+x.uid+"')",'x','ghost danger')}</td></tr>`))}
  <details style="margin-top:26px"><summary>Actividad reciente de acceso</summary>${table('Fecha y hora local|Usuario|Evento',history.filter(x=>x.org===a.id||!x.org).map(x=>`<tr><td>${new Date(x.stamp).toLocaleString('es-CL')}</td><td>${esc(x.login)}</td><td>${esc(x.action)}</td></tr>`))}</details>`
 }
 async function manage(body){
  const r=await fetch('/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!r.ok)throw Error(r.status===409?'Este usuario ya existe.':'Revisa el nombre, el vencimiento y tu sesión.')
  return r
-}
-function addReader(){
- const org=a.id
- form('Crear acceso de consulta',`<p class="wide">Empresa asignada · ${esc(a.name)}<br>Usa un nombre único de 3 a 60 caracteres, sin espacios ni tildes.</p>`+field('Usuario','name','','text',true,'pattern="[a-zA-Z0-9_.@\\-]{3,60}"')+field('Vigente hasta (hora de Chile)','expiry','','date',true,'min="'+today()+'"'),async d=>{
- let submit=$('modal').querySelector('form button.primary');submit.disabled=true
- try{
- let r=await manage({org,name:d.name.toLowerCase(),expiry:d.expiry}),x=await r.json()
- $('modal').innerHTML=`<h2>Acceso creado</h2><p>Copia la clave ahora. Al cerrar tendrás que revocar y crear otro acceso si la pierdes. Compártela por un canal privado.</p><p>${esc(location.origin)} · Consulta · ${esc(d.name.toLowerCase())}</p><input readonly style="width:100%" value="${esc(x.pass)}" onclick="this.select()"><div class="actions" style="margin-top:15px">${btn('Listo',"document.querySelector('dialog').close();document.querySelector('dialog').innerHTML=''","","primary")}</div>`
- if(!$('modal').open)$('modal').showModal();team()
- }catch(e){$('error').textContent=e.message;submit.disabled=false}
- })
 }
 async function revoke(id){
  if(!confirm('¿Revocar el acceso de consulta? La cuenta dejará de recibir datos.'))return
@@ -129,6 +118,7 @@ async function revoke(id){
 const importHeader=['Empresa','Contrato','Fecha','Concepto','Cantidad','Unidad','Alcance','Factor','Fuente','Referencia']
 let batch=[]
 function importStart(){
+ if(!a.sites.length)return contract()
  batch=[]
  showPanel('Importar mediciones y emisiones',`<p>Empresa de destino · ${esc(a.name)}. Usa la plantilla CSV en UTF-8 con punto y coma. Fecha AAAA-MM-DD y números sin separador de miles. Hasta 1.000 filas por carga.</p><p>Para una medición indica el nombre y la unidad exactos del indicador. Para emisiones indica además alcance, factor en kgCO₂e por unidad y fuente. Reemplaza los ejemplos de la plantilla.</p>
  ${btn('Descargar plantilla','templateCSV()','download')}<label style="margin:18px 0">Archivo CSV<input type="file" accept=".csv" onchange="previewCSV(this)"></label><div id="preview"></div>`)

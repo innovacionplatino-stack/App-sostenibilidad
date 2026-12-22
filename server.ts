@@ -46,7 +46,7 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
  let hash=reader?.hash||db.query('select pass from esg where id=1').get().pass||initial
  let pw=path==='/login'?body?.pass:body?.old
  if(typeof pw!=='string'||pw.length>180||!await Bun.password.verify(pw,hash))return reply('',403)
- if(user&&(!reader||reader.expiry<nowDay()||!db.query('select uid from readers where uid=?').get(reader.uid)))return reply('',403)
+ if(user&&(!reader||!doc()?.orgs.some(x=>x.id===reader.org)||reader.expiry<nowDay()||!db.query('select uid from readers where uid=? and hash=?').get(reader.uid,hash)))return reply('',403)
  if(path==='/password'){
  if(typeof body.next!=='string'||body.next.length<12||body.next.length>180)return reply('',400)
  db.query('update esg set pass=? where id=1').run(await Bun.password.hash(body.next));sessions.clear();return reply('ok')}
@@ -77,11 +77,20 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
    }
    const {name,org,expiry}=body||{}
    if(!/^[a-z0-9._@-]{3,60}$/.test(name||'')||typeof expiry!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(expiry)||expiry<nowDay()||!doc()?.orgs.some(x=>x.id===org))return reply('',400)
-   const pass=crypto.randomUUID(),hash=await Bun.password.hash(pass)
+   const pass=body.pass
+   if(typeof pass!=='string'||pass.length<12||pass.length>180)return reply('',400)
+   const hash=await Bun.password.hash(pass)
+   if(body.reset){
+    const result=db.query('UPDATE readers SET hash=?,expiry=? WHERE uid=? AND org=? AND login=?').run(hash,expiry,body.reset,org,name)
+    if(!result.changes)return reply('',404)
+    for(let [key,v] of sessions)if(v.uid===body.reset)sessions.delete(key)
+    log(name,org,'Clave renovada')
+    return reply('ok')
+   }
    const created=db.query('insert or ignore into readers values(?,?,?,?,?)').run(crypto.randomUUID(),name,org,hash,expiry)
    if(!created.changes)return reply('',409)
    log(name,org,'Cuenta creada')
-   return reply(JSON.stringify({pass}),200,'application/json')
+   return reply('ok')
   }
   return reply(JSON.stringify({accounts:db.query('SELECT uid,login,org,expiry FROM readers ORDER BY login').all(),history:db.query('SELECT * FROM events ORDER BY id DESC LIMIT 80').all()}),200,'application/json')
  }
@@ -89,8 +98,12 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
 
  if(path==='/api'){
  if(!post)return reply(db.query('select doc from esg where id=1').get().doc,200,'application/json')
- if(!Array.isArray(body?.orgs)||!body.orgs.length||!Number.isInteger(body.rev))return reply('',400)
+ if(!Array.isArray(body?.orgs)||(!body.orgs.length&&!body.bin?.some(x=>x.org))||!Number.isInteger(body.rev))return reply('',400)
  let result=db.query('update esg set doc=?,rev=rev+1 where id=1 and rev=?').run(JSON.stringify({...body,rev:body.rev+1}),body.rev)
+ if(result.changes){
+  const active=new Set(body.orgs.map(o=>o.id))
+  for(let [k,v] of sessions)if(v.uid&&!active.has(db.query('SELECT org FROM readers WHERE uid=?').get(v.uid)?.org))sessions.delete(k)
+ }
  return reply('',result.changes?200:409)
  }
  return reply('',404)

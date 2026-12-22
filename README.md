@@ -5,8 +5,8 @@ Panel de sostenibilidad en español para un administrador. Empresas y contratos,
 1. Usar Dockerfile o ejecutar con Bun y Python 3. Configurar ESG_HASH con el hash Argon2id de una contraseña propia, generado con Bun.password.hash. No registrar contraseñas en el repositorio.
 2. En Railway montar un volumen en /data, usar una sola réplica y HTTPS. En local ejecutar python build.py y bun server.ts. El puerto predeterminado es 3000. Healthcheck en /health.
 3. La matriz del propietario se excluye del repositorio. El módulo espera dist/banco.js con const bank = [[codigo,componente,pregunta,escala,sector,nombreComponente]] antes de compilar, o la variable privada ESG_BANK_GZIP con el mismo archivo comprimido en gzip y codificado en base64. Sin ella el cuestionario queda vacío.
-4. La base SQLite contiene el estado de un espacio de trabajo con control de revisión. Respaldar con la exportación JSON y copias del volumen. La rotación de contraseña en Configuración invalida las sesiones existentes.
-5. Los datos iniciales son ficticios. Para empezar sin mediciones, usar Configuración y Nueva empresa. Los factores deben revisarse antes de su uso. Los informes son de gestión interna.
+4. La base SQLite contiene el estado de un espacio de trabajo con control de revisión. Respaldar con la exportación JSON y copias del volumen. La rotación de contraseña en Mi cuenta invalida las sesiones existentes.
+5. Los datos iniciales son ficticios. Para empezar sin mediciones, abrir Empresas y contratos > Nueva empresa. Los factores deben revisarse antes de su uso. Los informes son de gestión interna.
 6. El HTML portátil generado en la carpeta superior guarda en el navegador sin autenticación. Mantener privado cualquier archivo con la matriz original.
 
 Iconos Lucide incluidos con licencia en dist/Lucide-LICENSE.txt.
@@ -17,6 +17,11 @@ El motor de dist/method.js calcula un índice provisional por perfil. Cada dimen
 Ejecutar node tests/engine.cjs para probar umbrales y bloqueos. El test usa una muestra sintética si no se ha instalado la matriz privada. El banco completo activa también las pruebas de perfiles y conteos.
 
 ## Portal y panel ejecutivo
-El acceso de administración conserva su contraseña. Para dar lectura a un tercero, seleccionar su empresa y abrir Configuración > Crear acceso. La vista Consulta expone únicamente emisiones agregadas e indicadores anuales de todos sus contratos. El administrador define usuario y vencimiento y recibe la clave generada una vez. La revocación corta futuras lecturas, sin retirar copias ya descargadas. Las cuentas y eventos de acceso residen en SQLite y no se incluyen en la copia JSON de indicadores.
+El acceso de administración conserva su contraseña. Para dar lectura a un tercero, seleccionar su empresa y abrir Usuarios > Crear usuario. La vista Consulta expone únicamente emisiones agregadas e indicadores anuales de todos sus contratos. El administrador define usuario y vencimiento, escribe una clave de 12 a 180 caracteres o genera una y la entrega por un canal privado. Desde Usuarios puede cambiarla e invalidar las sesiones de esa cuenta. La revocación corta futuras lecturas, sin retirar copias ya descargadas. Las cuentas y eventos de acceso residen en SQLite y no se incluyen en la copia JSON de indicadores.
 La pantalla Registros admite una plantilla CSV de hasta 1.000 registros. Usa UTF-8, delimitador punto y coma y fecha AAAA-MM-DD. El importador rechaza el lote si detecta errores o duplicados.
 La versión HTML autónoma es monousuario. Las cuentas y el portal funcionan solo en el servidor.
+
+## Navegación
+En Inicio se muestran las tareas frecuentes y el acceso al Panel ejecutivo. Ayuda explica cada sección y permite abrirla directamente.
+
+En Empresas y contratos, Eliminar mueve los datos a la Papelera. El contrato sale de los informes junto con sus registros. Eliminar una empresa suspende el acceso de sus usuarios y cierra sus sesiones. Al recuperarla, las cuentas vigentes vuelven a poder iniciar sesión. La papelera se incluye en el respaldo JSON.

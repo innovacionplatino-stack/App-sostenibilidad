@@ -16,7 +16,7 @@ function seed(){
  })
  return {orgs:[a],rev:0}
 }
-let data,a,site='',period=String(year),page=0,dim='',sector='Perfil',component='',area='',onlyOpen=false,search='',timer
+let data,a,site='',period=String(year),page=10,dim='',sector='Perfil',component='',area='',onlyOpen=false,search='',timer
 const remote=window.ESG_SERVER===true
 function notify(t){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',4800)}
 async function start(){
@@ -38,24 +38,15 @@ async function save(msg){
  localStorage.setItem('esg4000',JSON.stringify({...data,rev:data.rev+1}))
  }
  data.rev++;last=JSON.stringify(data);$('modal').close();if(msg)notify(msg);render()
- }catch(e){if(last){data=JSON.parse(last);a=data.orgs.find(x=>x.id===a.id)||data.orgs[0];render()}alert(e.message)}
+ }catch(e){if(last){data=JSON.parse(last);a=data.orgs.find(x=>x.id===a?.id)||data.orgs[0];render()}alert(e.message)}
  finally{pending=false;document.body.inert=false}
 }
-const nav=[['Panel ejecutivo','layout-dashboard'],['Indicadores','chart-no-axes-combined'],['Huella de carbono','cloud'],['Registros','database'],['Diagnóstico','list-checks'],['Reportes','file-text'],['Configuración','settings'],['Norma ESG 4000','shield-check'],['Evaluación','target'],['Plan de mejora','clipboard-list']]
+const nav=[['Panel ejecutivo','layout-dashboard'],['Indicadores','chart-no-axes-combined'],['Huella de carbono','cloud'],['Registros','database'],['Diagnóstico','list-checks'],['Reportes','file-text'],['Mi cuenta','settings'],['Norma ESG 4000','shield-check'],['Evaluación','target'],['Plan de mejora','clipboard-list'],['Inicio','layout-dashboard'],['Empresas y contratos','factory'],['Usuarios','users'],['Papelera','trash']]
 function go(i){page=i;scopeView=0;dim='';search='';document.body.classList.remove('open');render();scrollTo(0,0)}
 const rows=()=>a.rows.filter(r=>r.date.startsWith(period)&&(!site||r.site===site)),sum=(r,fn)=>r.reduce((v,x)=>v+fn(x),0),co2=r=>r.value*r.factor/1000,carbon=()=>rows().filter(r=>r.scope),metric=id=>a.metrics.find(x=>x.id===id)
 function value(m){let v=rows().filter(r=>r.metric===m.id);if(!v.length)return null;return sum(v,x=>x.value)/(m.agg==='Promedio'?v.length:1)}
 const meets=(m,x)=>m.dir==='≥'?x>=m.goal:x<=m.goal
-function render(){
- $('side').innerHTML=`<div class="brand"><svg width="36" height="37" viewBox="0 0 36 37"><path fill="#69dcab" d="M2 29V17L17 2v12zM2 35l32-32v12L14 35z"/><path fill="#baf496" d="M20 35l14-14v14z"/></svg><span>ESG <b>4000</b></span>${btn('','go(page)','x','mob')}</div><button class="quick" onclick="findPage()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>Buscar <kbd>Ctrl K</kbd></button><nav>${[0,7,1,2,3,4,8,9,5,6].map(i=>{let [t,k]=nav[i];return (['GENERAL','GESTIÓN','','','EVALUACIÓN','','SISTEMA'][i]?'<small>'+['GENERAL','GESTIÓN','','','EVALUACIÓN','','SISTEMA'][i]+'</small>':'')+btn(t,'go('+i+')',k,page===i?'active':'')}).join('')}</nav><footer><div>${icon('database',15)} &nbsp; ${remote?'Base de datos conectada':'Guardado en este navegador'}</div></footer>`
- let years=[...new Set([year,year-1,...a.rows.map(x=>+x.date.slice(0,4)),+period.slice(0,4)])].sort((x,y)=>y-x)
- $('bar').innerHTML=`<div class="row">${btn('',"document.body.classList.toggle('open')",'menu','mob')}${icon('factory')}<select aria-label="Empresa" class="org" onchange="a=data.orgs[this.value];site='';go(0)">${opts(data.orgs.map((x,i)=>[i,x.name]),data.orgs.indexOf(a))}</select>${a.demo?pill('Demo','warn'):''}</div><div class="row"><select aria-label="Contrato" onchange="site=this.value;render()">${opts([['','Todos los contratos'],...a.sites],site)}</select><select aria-label="Período" onchange="period=this.value;render()">${opts(years.flatMap(y=>[[y,'Año '+y],...months.map((x,i)=>[y+'-'+String(i+1).padStart(2,'0'),x+' '+y])]),period)}</select></div>`
- if([4,6,7,8,9].includes(page))$('bar').lastElementChild.hidden=true;
- let titles=['Panel ejecutivo','Indicadores ESG 4000','Huella de carbono','Registros','Diagnóstico ESG 4000','Reportes ESG 4000','Configuración','Norma ESG 4000','Evaluación ESG 4000','Plan de mejora']
- let sub=['Norma ESG 4000 · Desempeño ambiental, social y de gobernanza.','Metas y resultados del período seleccionado.','ESG 4000 · C41 y C46 · Medición y reporte de emisiones brutas.','Mediciones y actividades de la empresa.','Autoevaluación por empresa, independiente del filtro de fechas y contratos.','Consolidado del período y contrato seleccionados.','Empresas, contratos y copias de seguridad.','Catálogo de componentes y criterios de evaluación de la empresa.','Resultados, revisión de evidencia e historial.','Identifica brechas, asigna responsables y verifica el cierre.']
- $('screen').innerHTML=`<div class="printonly">ESG 4000 · ${esc(a.name)} ${a.demo?'(simulación)':''} · ${esc(site||'Todos los contratos')} · ${period}</div><div class="line title"><div><h1>${titles[page]}</h1><p>${sub[page]}</p></div><div class="row">${[btn('Informe','go(5)','file-text')+btn('Nuevo registro','record()','plus','primary'),btn('Crear indicador','indicator()','plus','primary'),btn('Registrar emisión','record(null,true)','plus','primary'),btn('Nuevo registro','record()','plus','primary'),btn('Exportar','diagnosticCSV()','download'),btn('Guardar PDF','print()','printer','primary'),btn('Nueva empresa','company()','plus','primary'),btn('Iniciar diagnóstico','go(4);resetFilters()','list-checks','primary'),btn('Exportar evaluación','exportEvaluation()','download','primary'),btn('Exportar plan','exportEvaluation()','download','primary')][page]}</div></div>`+[executive,indicators,footprint,records,diagnosis,report,settings,normPage,results,actionPage][page]()
- if(page===6&&remote)team()
-}
+function render(){draw()}
 function table(head,body){return `<div class="scroll"><table><thead><tr>${head.split('|').map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${body.join('')||'<tr><td colspan="12" class="empty">Sin registros para esta selección</td></tr>'}</tbody></table></div>`}
 function stat(t,v,u,k,c,desc){return `<div class="stat"><div class="line"><h3>${t}</h3><span class="badge" style="--c:${c}">${icon(k,19)}</span></div><strong>${num(v)}</strong> <small>${u}</small><div class="tiny">${desc}</div></div>`}
 function dashboard(){
@@ -89,7 +80,7 @@ function records(){return `<section class="panel"><div class="line">${btn('Impor
 function filtered(){return recordsTable(rows().filter(x=>(x.site+' '+x.ref+' '+(x.name||metric(x.metric)?.name)).toLowerCase().includes(search.toLowerCase())))}
 function filterRecords(){$('records').innerHTML=filtered()}
 function dropRow(i){if(confirm('¿Eliminar este registro y recalcular los totales?')){a.rows.splice(i,1);save('Registro eliminado')}}
-function dropMetric(i){if(a.rows.some(r=>r.metric===a.metrics[i].id))return notify('El indicador tiene mediciones asociadas.');if(confirm('¿Eliminar el indicador?')){a.metrics.splice(i,1);save('Indicador eliminado')}}
+function dropMetric(i){if(a.rows.some(r=>r.metric===a.metrics[i].id)||data.bin?.some(x=>x.orgId===a.id&&x.rows.some(r=>r.metric===a.metrics[i].id)))return notify('El indicador tiene mediciones activas o en la papelera.');if(confirm('¿Eliminar el indicador?')){a.metrics.splice(i,1);save('Indicador eliminado')}}
 function field(t,k,x='',type='text',wide=false,extra=''){
  return `<label class="${wide?'wide':''}">${t}${Array.isArray(type)?`<select name="${k}" required ${extra}>${opts(type,x)}</select>`:`<input type="${type}" name="${k}" value="${esc(x)}" ${type==='number'?'step="any"':'maxlength="180"'} ${extra} required>`}</label>`
 }
@@ -107,6 +98,7 @@ function indicator(i){
  })
 }
 function record(i=null,c=false){
+ if(!a.sites.length)return contract()
  let r=a.rows[i]||{}
  if(r.scope)c=true
  if(!c&&!a.metrics.length)return indicator()
@@ -121,7 +113,7 @@ function record(i=null,c=false){
 }
 function company(){form('Nueva empresa',field('Razón social','name','','text',true)+field('Primer contrato o instalación','site','General','text',true),d=>{
  if(data.orgs.some(x=>x.name.toLowerCase()===d.name.toLowerCase()))return 'Esta empresa ya existe.'
- a=base(d.name);a.sites=[d.site];data.orgs.push(a);site='';period=String(year);page=0;save('Empresa creada sin datos simulados')
+ a=base(d.name);a.sites=[d.site];data.orgs.push(a);site='';period=String(year);page=10;save('Empresa creada sin datos simulados')
 })}
 function contract(){form('Agregar contrato',field('Nombre del contrato o faena','name','','text',true),d=>{if(a.sites.includes(d.name))return 'Ya existe este contrato.';a.sites.push(d.name);save('Contrato creado')})}
 
@@ -177,16 +169,20 @@ function exportRows(){csv('Registros-'+period,[['Empresa','Norma','Componente','
 function exportMetrics(){csv('Resultados-'+period,[['Empresa','Norma','Código','Componente','Contrato','Período','Indicador','Dimensión','Agregación','Resultado','Unidad','Criterio','Meta','Responsable'],...a.metrics.map(m=>[a.name,normName,componentOf(m),componentName(componentOf(m)),site||'Todos',period,m.name,m.dim,m.agg,value(m),m.unit,m.dir,m.goal,m.owner])])}
 function report(){return `<section class="panel"><h2>${esc(a.name)} · ${esc(site||'Todos los contratos')} · ${period}</h2><p>${a.demo?'Datos simulados. ':''}Informe interno sin verificación externa. El PDF contiene el resumen y los indicadores. Los archivos CSV incluyen el detalle para Excel.</p><div class="row">${btn('Indicadores CSV','exportMetrics()','download')}${btn('Registros CSV','exportRows()','download')}${btn('Evaluación y plan','exportEvaluation()','download')}</div></section>`+dashboard()+scorePanel(evaluate(a))+table('Alcance|Actividades|Emisiones (tCO₂e)',[1,2,3].map(i=>{let x=carbon().filter(r=>r.scope===i);return `<tr><td>${i}</td><td>${x.length}</td><td>${x.length?num(sum(x,co2)):'Sin datos'}</td></tr>`}))}
 function backup(){download('ESG4000-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data),'application/json')}
-function settings(){return `${remote?'<section class="panel" id="team">Cargando accesos…</section>':''}<section class="panel"><div class="line"><h2>${esc(a.name)}</h2>${btn('Agregar contrato','contract()','plus')}</div><p>${a.demo?'Esta empresa contiene datos simulados. Crea una empresa para comenzar con registros vacíos.':'Cambia de empresa desde la barra superior.'}</p>${table('Contrato o instalación|Registros',a.sites.map(s=>'<tr><td>'+esc(s)+'</td><td>'+a.rows.filter(x=>x.site===s).length+'</td></tr>'))}</section><section class="panel"><h2>Administración de datos</h2><p>La copia JSON incluye todas las empresas, indicadores, respuestas y mediciones. Al restaurar se agregan copias de las empresas, sin borrar las existentes.</p><div class="row">${btn('Crear respaldo','backup()','download')}<label>Importar respaldo JSON<input type="file" accept=".json" onchange="restore(this)"></label></div></section>${remote?'<section class="panel"><div class="line"><h2>Acceso privado</h2>'+btn('Cambiar contraseña','changePass()')+btn('Cerrar sesión','logout()')+'</div></section>':''}`}
+function account(){return `<section class="panel"><h2>Administración de datos</h2><p>La copia JSON incluye todas las empresas, indicadores, respuestas y mediciones. Al restaurar se agregan copias de las empresas, sin borrar las existentes.</p><div class="row">${btn('Crear respaldo','backup()','download')}<label>Importar respaldo JSON<input type="file" accept=".json" onchange="restore(this)"></label></div></section>${remote?'<section class="panel"><div class="line"><h2>Acceso privado</h2>'+btn('Cambiar contraseña','changePass()')+btn('Cerrar sesión','logout()')+'</div></section>':''}`}
 async function restore(el){
  try{
  let obj=JSON.parse(await el.files[0].text())
- if(!obj.orgs.length)throw Error()
+ if(!obj.orgs.length&&!obj.bin?.length)throw Error()
+ const mapping=new Map()
  for(let b of obj.orgs){
- if(!b.sites.length||!b.sites.every(x=>typeof x==='string')||!b.answers||typeof b.name!=='string'||!b.metrics.every(m=>['≥','≤'].includes(m.dir)&&Number.isFinite(m.goal)&&typeof m.name==='string')||!b.rows.every(r=>/^\d{4}-\d\d-\d\d$/.test(r.date)&&b.sites.includes(r.site)&&Number.isFinite(r.value)&&(r.scope?[1,2,3].includes(r.scope)&&Number.isFinite(r.factor)&&r.name&&r.unit:b.metrics.some(m=>m.id===r.metric))))throw Error()
- b.id=uid();b.name+=' (copia)'
+ if(!Array.isArray(b.sites)||(!b.sites.length&&b.rows.length)||!b.sites.every(x=>typeof x==='string')||!b.answers||typeof b.name!=='string'||!b.metrics.every(m=>['≥','≤'].includes(m.dir)&&Number.isFinite(m.goal)&&typeof m.name==='string')||!b.rows.every(r=>/^\d{4}-\d\d-\d\d$/.test(r.date)&&b.sites.includes(r.site)&&Number.isFinite(r.value)&&(r.scope?[1,2,3].includes(r.scope)&&Number.isFinite(r.factor)&&r.name&&r.unit:b.metrics.some(m=>m.id===r.metric))))throw Error()
+ let old=b.id;b.id=uid();mapping.set(old,b.id);b.name+=' (copia)'
  }
- if(confirm('¿Agregar '+obj.orgs.length+' empresas del respaldo?')){data.orgs.push(...obj.orgs);a=obj.orgs[0];site='';save('Respaldo importado')}
+ if(confirm('¿Agregar '+obj.orgs.length+' empresas y '+(obj.bin?.length||0)+' elementos de papelera del respaldo?')){
+ for(const x of obj.bin||[])if(x.org){let old=x.org.id;x.org.id=uid();mapping.set(old,x.org.id);x.org.name+=' (copia)'}
+ for(const x of obj.bin||[])if(!x.org){if(!mapping.has(x.orgId))throw Error();x.orgId=mapping.get(x.orgId)}
+ data.bin??=[];data.bin.push(...(obj.bin||[]));data.orgs.push(...obj.orgs);a=obj.orgs[0]||a;site='';save('Respaldo importado')}
  }catch{notify('El archivo no es un respaldo válido de ESG 4000.')}
 }
 async function logout(){await fetch('/logout',{method:'POST',headers:{'Content-Type':'application/json'}});location.reload()}
