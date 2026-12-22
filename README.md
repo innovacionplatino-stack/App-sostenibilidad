@@ -25,3 +25,8 @@ La versión HTML autónoma es monousuario. Las cuentas y el portal funcionan sol
 En Inicio se muestran las tareas frecuentes y el acceso al Panel ejecutivo. Ayuda explica cada sección y permite abrirla directamente.
 
 En Empresas y contratos, Eliminar mueve los datos a la Papelera. El contrato sale de los informes junto con sus registros. Eliminar una empresa suspende el acceso de sus usuarios y cierra sus sesiones. Al recuperarla, las cuentas vigentes vuelven a poder iniciar sesión. La papelera se incluye en el respaldo JSON.
+
+## Registros y evaluación por contrato
+En Registros, la selección múltiple se limita al período, contrato y búsqueda visibles. La papelera de registros recupera lotes por contrato. Para recuperar mediciones de un contrato eliminado, restaurar primero el contrato.
+
+En Evaluación ESG, la empresa conserva las respuestas previas. Cada contrato mantiene por separado su sector, respuestas, referencias, acciones y cortes. El período afecta a las mediciones. Los cortes conservan el histórico del cuestionario. Eliminar evaluación permite restaurar el conjunto desde Evaluaciones eliminadas. Quitar una respuesta individual también elimina su referencia de respaldo. Eliminar un corte es definitivo.

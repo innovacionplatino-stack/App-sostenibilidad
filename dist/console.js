@@ -19,20 +19,20 @@ function tide(){
  return `<svg viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true" class="tide">${Array.from({length:24},(_,i)=>`<path fill="none" stroke="#b8f7cb" opacity=".26" stroke-width=".9" d="M-8 ${162+i*4} C120 ${85+i*5} 205 ${270-i*4} 304 ${130+i*4} S380 ${85+i*5} 413 ${45+i*5}"/>`).join('')}</svg>`
 }
 function executive(){
- const e=evaluate(a),r=carbon(),pr=atPeriod(prior(period)).filter(x=>x.scope)
+ const e=evaluate(assessment()),r=carbon(),pr=atPeriod(prior(period)).filter(x=>x.scope)
  const ms=a.metrics.filter(m=>value(m)!=null),off=ms.filter(m=>!meets(m,value(m)))
  const total=r.length?sum(r,co2):null,previous=pr.length?sum(pr,co2):null
- const overdue=e.items.filter(x=>actionStatus(a.actions?.[x.id]||{},x)==='Vencida')
+ const overdue=e.items.filter(x=>actionStatus(assessment().actions?.[x.id]||{},x)==='Vencida')
  const n=e.items.length-e.pending,pct=e.items.length?Math.round(n*100/e.items.length):0
  const first=e.items.find(x=>x.blocked)||e.items.find(x=>x.issue)
  const card=(title,val,unit,ico,color,caption,fn)=>`<button class="stat pulse" onclick="${fn}"><div class="row"><span class="badge" style="--c:${color}">${icon(ico,19)}</span><h3>${title}</h3></div><div><strong>${val}</strong> <small>${unit}</small></div><div class="line tiny">${caption}${icon('arrow-up-right',15)}</div></button>`
  return `<div class="grid">
  ${card('Emisiones brutas',short(total),'tCO₂e','cloud','#00795d',compare(total,previous),'go(2)')}
  ${card('Metas cumplidas',ms.length?Math.round(100*(1-off.length/ms.length)):'—','%','target','#6062c5',(ms.length-off.length)+' de '+ms.length+' indicadores','go(1)')}
- ${card('Controles críticos',e.blocked,'pendientes','shield-check','#bd6e21','Evaluación de la empresa',"issueFilter='Críticas';go(9)")}
- ${card('Acciones vencidas',overdue.length,'','calendar-days','#ab4952','Plan de mejora de la empresa',"issueFilter='Vencidas';go(9)")}</div>
+ ${card('Controles críticos',e.blocked,'pendientes','shield-check','#bd6e21','Evaluación ESG',"issueFilter='Críticas';go(9)")}
+ ${card('Acciones vencidas',overdue.length,'','calendar-days','#ab4952','Plan de mejora',"issueFilter='Vencidas';go(9)")}</div>
  <div class="split hero"><section class="panel">${activityChart()}</section>
- <section class="maturity">${tide()}<div class="line"><h2>Madurez ESG 4000</h2>${icon('shield-check',21)}</div><p>Empresa · Perfil ${esc(profile(a))}</p>
+ <section class="maturity">${tide()}<div class="line"><h2>Madurez ESG 4000</h2>${icon('shield-check',21)}</div><p>${esc(scopeName())} · Perfil ${esc(profile(assessment()))}</p>
  <div class="grade">${fixed(e.index)} <span>/ 5</span></div><b>${e.index==null?'Faltan dimensiones por evaluar':esc(e.status)}</b>
  <div class="line"><small>Respaldo revisado</small><small>${n} / ${e.items.length}</small></div><progress max="100" value="${pct}"></progress>
  <div class="triad">${e.axes.map(d=>`<div>${d.d}<b>${fixed(d.score)}</b></div>`).join('')}</div>
@@ -78,7 +78,7 @@ function chartDetail(i){
 }
 function detail(i){
  const m=a.metrics[i],v=value(m),r=rows().filter(r=>r.metric===m.id)
- showPanel(m.name,`<p>${esc(m.dim)} · ${esc(m.agg)} · ${period} · ${esc(site||'Todos los contratos')}</p><div class="number">${num(v)} ${esc(m.unit)}</div>
+ showPanel(m.name,`<p>${esc(meaning(m))}</p><p>${esc(m.dim)} · ${esc(m.agg)} · ${period} · ${esc(site||'Todos los contratos')}</p><div class="number">${num(v)} ${esc(m.unit)}</div>
  <p>${compare(v,calcMetric(m,atPeriod(prior(period))))} · Meta ${m.dir} ${num(m.goal)} · Responsable ${esc(m.owner||'sin asignar')}</p>
  ${table('Fecha|Contrato|Medición|Referencia',r.map(x=>`<tr><td>${x.date}</td><td>${esc(x.site)}</td><td>${num(x.value)}</td><td>${esc(x.ref)}</td></tr>`))}`)
 }

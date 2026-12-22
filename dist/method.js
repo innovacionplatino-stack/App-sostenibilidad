@@ -32,30 +32,27 @@ function evaluate(org){
  const status=blocked?'Control crítico pendiente':!ready?'En evaluación':grade(index)
  return {items,groups,axes,index,pending,blocked,excluded,status,ready}
 }
-function profileBar(){
- return `<div class="line scope"><label>Perfil de la empresa<select aria-label="Perfil ESG" onchange="switchProfile(this.value)">${opts(profiles.map(p=>[p,p==='General'?p:'General + '+p]),profile(a))}</select></label><p>${edition} · La evaluación abarca toda la empresa. Los filtros de fecha y contrato solo afectan las mediciones.</p></div>`
-}
 function switchProfile(p){
  if(!profiles.includes(p))return
- a.profile=p;sector='Perfil';area=component='';onlyOpen=false;save('Perfil actualizado. Se conservaron las respuestas de los otros bloques.')
+ cursor=0;assessment().profile=p;sector='Perfil';area=component='';onlyOpen=false;save('Perfil actualizado. Se conservaron las respuestas de los otros bloques.')
 }
 function reviewFields(x){
- let id=x[0],pr=a.proofs?.[id]
+ let id=x[0],pr=assessment().proofs?.[id]
  return `<div>${critical.has(id)?pill('Crítico','warn'):''}${pr?pill(esc(pr.state),pr.state==='Aceptada'?'':'warn'):''}${btn(pr?'Revisar respaldo':'Añadir respaldo','review('+bank.indexOf(x)+')','file-text','ghost')}</div>`
 }
 function review(i){
- const q=bank[i],id=q[0],raw=a.answers[id],pr=a.proofs?.[id]||{}
+ const q=bank[i],id=q[0],raw=assessment().answers[id],pr=assessment().proofs?.[id]||{}
  if(!raw)return notify('Responde la pregunta antes de revisar el respaldo.')
  if(critical.has(id)&&raw==='No aplica')return notify('Elige una respuesta para este control obligatorio.')
  form('Revisión · '+esc(id),`<div class="wide">${esc(q[2])}<p>Respuesta actual · ${esc(raw)}</p></div>`+
  field(raw==='No aplica'?'Motivo y referencia que justifican la exclusión':'Referencia de evidencia, fecha y ubicación','ref',pr.ref,'text',true)+
  field('Persona que revisa','who',pr.who||'','text',true)+field('Resultado','state',pr.state||'Pendiente',['Pendiente','Aceptada','Observada'],true)+
  '<p class="wide">Aceptar confirma que el respaldo sustenta la respuesta, incluso cuando es negativa. Se guarda la referencia, no el archivo.</p>',d=>{
- a.proofs??={};a.proofs[id]={...d,date:today(),answer:raw};save('Revisión guardada')
+ assessment().proofs??={};assessment().proofs[id]={...d,date:today(),answer:raw};save('Revisión guardada')
  })
 }
 function scorePanel(e){
- return `<section class="panel"><div class="line"><div><h2>Índice de madurez · ${esc(profile(a))}</h2><p>${edition} · ${e.ready?'Clasificación interna':'Resultado parcial sin categoría'}</p></div>${pill(e.status,e.ready?'':'warn')}</div>
+ return `<section class="panel"><div class="line"><div><h2>Índice de madurez · ${esc(profile(assessment()))}</h2><p>${edition} · ${e.ready?'Clasificación interna':'Resultado parcial sin categoría'}</p></div>${pill(e.status,e.ready?'':'warn')}</div>
  <div class="grid rating"><div><small>Índice sobre 5</small><strong>${fixed(e.index)}</strong><small>${e.index==null?'Faltan dimensiones':fixed((e.index-1)*25)+' / 100 puntos'}</small></div>
  ${e.axes.map(d=>`<div><small>${d.d}</small><strong>${fixed(d.score)}</strong><small>${d.rated} de ${d.n} componentes con datos</small></div>`).join('')}</div>
  <p>${e.items.length-e.pending} de ${e.items.length} criterios revisados con respaldo · ${e.excluded} exclusiones aceptadas · ${e.blocked} controles críticos por resolver.</p>
@@ -63,34 +60,34 @@ function scorePanel(e){
  <div class="row">${page===8?'':btn('Ver evaluación','go(8)','chart-no-axes-combined','ghost')}${btn('Gestionar brechas','go(9)','clipboard-list','ghost')}</div></section>`
 }
 function results(){
- let e=evaluate(a)
- return profileBar()+scorePanel(e)+`<section class="panel"><div class="line"><h2>Control de requisitos críticos</h2>${btn('Guardar corte','snapshot()','plus')}</div>${table('Criterio|Requisito|Respuesta|Estado|Revisión',e.items.filter(x=>x.key).map(x=>`<tr><td>${x.id}</td><td class="wrap">${esc(x.q[2])}</td><td>${esc(x.raw||'Pendiente')}</td><td>${x.blocked?pill(esc(x.issue),'warn'):pill('Conforme')}</td><td>${btn('Revisar','resolveItem('+bank.indexOf(x.q)+')','','ghost')}</td></tr>`))}</section>
+ let e=evaluate(assessment())
+ return scorePanel(e)+`<section class="panel"><div class="line"><h2>Control de requisitos críticos</h2>${btn('Guardar corte','snapshot()','plus')}</div>${table('Criterio|Requisito|Respuesta|Estado|Revisión',e.items.filter(x=>x.key).map(x=>`<tr><td>${x.id}</td><td class="wrap">${esc(x.q[2])}</td><td>${esc(x.raw||'Pendiente')}</td><td>${x.blocked?pill(esc(x.issue),'warn'):pill('Conforme')}</td><td>${btn('Revisar','resolveItem('+bank.indexOf(x.q)+')','','ghost')}</td></tr>`))}</section>
  <section class="panel"><h2>Resultados por componente</h2><p>Se excluyen los criterios sin puntuación del promedio provisional. Un guion indica ausencia de datos puntuables.</p>${table('Componente|Dimensión|Puntuables|Por revisar|Puntaje',e.groups.map(g=>`<tr><td class="wrap">${g.c} · ${esc(g.t)}</td><td>${g.d}</td><td>${g.valid} / ${g.n}</td><td>${g.pending}</td><td>${fixed(g.score)}</td></tr>`))}</section>`+historyPanel()
 }
 function resolveItem(i){
- let q=bank[i];sector=q[4];area='';component=q[1];onlyOpen=false;go(4)
+ let q=bank[i];cursor=0;sector='Perfil';area='';component=q[1];onlyOpen=false;if(q[4]!=='General'&&q[4]!==profile(assessment())){component='';return notify('Selecciona el sector '+q[4]+' en el cuestionario para ver esta pregunta.')}cursor=questions().indexOf(q);go(4)
  let field=document.querySelector('[aria-label="'+q[0]+'"]')
  field?.scrollIntoView({block:'center'});field?.focus()
 }
 function snapshot(){
  form('Guardar corte del diagnóstico',field('Nombre del corte','name',today(),'text',true)+field('Responsable','owner','','text',true)+'<p class="wide">Conserva el resultado, las respuestas y los respaldos del perfil actual. El diagnóstico activo seguirá abierto.</p>',d=>{
- let e=evaluate(a);a.cuts??=[];a.cuts.unshift({...d,edition,date:today(),profile:profile(a),index:e.index,status:e.status,rows:detailRows(e)});save('Corte guardado')
+ let e=evaluate(assessment());assessment().cuts??=[];assessment().cuts.unshift({...d,edition,date:today(),profile:profile(assessment()),index:e.index,status:e.status,rows:detailRows(e)});save('Corte guardado')
  })
 }
 function historyPanel(){
- if(!a.cuts?.length)return ''
- return '<section class="panel"><h2>Historial de cortes</h2>'+table('Corte|Fecha|Perfil|Índice|Estado|Detalle',a.cuts.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${esc(x.date)}</td><td>${esc(x.profile)}</td><td>${fixed(x.index)}</td><td>${esc(x.status)}</td><td>${btn('Exportar','exportCut('+i+')','download','ghost')}</td></tr>`))+'</section>'
+ if(!assessment().cuts?.length)return ''
+ return '<section class="panel"><h2>Historial de cortes</h2>'+table('Corte|Fecha|Perfil|Índice|Estado|Detalle',assessment().cuts.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${esc(x.date)}</td><td>${esc(x.profile)}</td><td>${fixed(x.index)}</td><td>${esc(x.status)}</td><td>${btn('Exportar','exportCut('+i+')','download','ghost')}${btn('Eliminar','deleteCut('+i+')','trash','ghost danger')}</td></tr>`))+'</section>'
 }
-function exportCut(i){let x=a.cuts[i];csv('ESG4000-Corte',[['Corte','Responsable','Fecha','Versión','Perfil','Índice','Estado'],[x.name,x.owner,x.date,x.edition,x.profile,x.index,x.status],[],...x.rows])}
+function exportCut(i){let x=assessment().cuts[i];csv('ESG4000-Corte',[['Corte','Responsable','Fecha','Versión','Perfil','Índice','Estado'],[x.name,x.owner,x.date,x.edition,x.profile,x.index,x.status],[],...x.rows])}
 function detailRows(e){
- return [['Empresa','Versión','Perfil','Dimensión','Componente','Código','Criterio','Crítico','Respuesta','Puntaje','Exclusión aceptada','Referencia','Revisor','Fecha','Revisión','Hallazgo','Acción','Responsable','Plazo','Estado','Cierre'],...e.items.map(x=>{
- let p=x.proof||{},t=a.actions?.[x.id]||{}
- return [a.name,edition,profile(a),x.axis,x.c,x.id,x.q[2],x.key?'Sí':'No',x.raw,x.score,x.excluded?'Sí':'No',p.ref,p.who,p.date,p.state,x.issue,t.task,t.owner,t.due,actionStatus(t,x),t.close]
+ return [['Empresa','Ámbito','Versión','Perfil','Dimensión','Componente','Código','Criterio','Crítico','Respuesta','Puntaje','Exclusión aceptada','Referencia','Revisor','Fecha','Revisión','Hallazgo','Acción','Responsable','Plazo','Estado','Cierre'],...e.items.map(x=>{
+ let p=x.proof||{},t=assessment().actions?.[x.id]||{}
+ return [a.name,scopeName(),edition,profile(assessment()),x.axis,x.c,x.id,x.q[2],x.key?'Sí':'No',x.raw,x.score,x.excluded?'Sí':'No',p.ref,p.who,p.date,p.state,x.issue,t.task,t.owner,t.due,actionStatus(t,x),t.close]
  })]
 }
 function exportEvaluation(){
- let e=evaluate(a)
- csv('ESG4000-Evaluacion',[['Versión','Perfil','Índice','Clasificación interna','Pendientes','Críticos pendientes'],[edition,profile(a),e.index,e.status,e.pending,e.blocked],[],['Dimensión','Puntaje'],...e.axes.map(d=>[d.d,d.score]),[],['Componente','Nombre','Puntaje'],...e.groups.map(g=>[g.c,g.t,g.score]),[],...detailRows(e)])
+ let e=evaluate(assessment())
+ csv('ESG4000-Evaluacion',[['Empresa','Ámbito','Versión','Perfil','Índice','Clasificación interna','Pendientes','Críticos pendientes'],[a.name,scopeName(),edition,profile(assessment()),e.index,e.status,e.pending,e.blocked],[],['Dimensión','Puntaje'],...e.axes.map(d=>[d.d,d.score]),[],['Componente','Nombre','Puntaje'],...e.groups.map(g=>[g.c,g.t,g.score]),[],...detailRows(e)])
 }
 function actionStatus(t,x){
  if(!t.task)return x.issue?'Sin plan':''
@@ -99,21 +96,21 @@ function actionStatus(t,x){
 }
 let issueFilter='Atención'
 function actionPage(){
- const e=evaluate(a),all=e.items.filter(x=>x.issue||a.actions?.[x.id]).sort((x,y)=>Number(y.blocked)-Number(x.blocked))
+ const e=evaluate(assessment()),all=e.items.filter(x=>x.issue||assessment().actions?.[x.id]).sort((x,y)=>Number(y.blocked)-Number(x.blocked))
  let list=all.filter(x=>{
- let t=a.actions?.[x.id],s=actionStatus(t||{},x)
+ let t=assessment().actions?.[x.id],s=actionStatus(t||{},x)
  return issueFilter==='Todo'||(issueFilter==='Atención'?(x.blocked||x.issue==='Brecha de gestión'||x.proof?.state==='Observada'||t&&s!=='Cerrada'):issueFilter==='Críticas'?x.blocked:issueFilter==='Con plan'?!!t:issueFilter==='Vencidas'?s==='Vencida':x.issue==='Sin respuesta')
  })
- return profileBar()+`<section class="panel"><div class="line"><h2>${list.length} criterios en la selección</h2><select aria-label="Filtrar brechas" onchange="issueFilter=this.value;render()">${opts(['Atención','Críticas','Sin respuesta','Con plan','Vencidas','Todo'],issueFilter)}</select></div><p>Atención incluye controles críticos pendientes, puntajes menores a 3, respaldos observados y acciones abiertas. Selecciona Todo para incluir los demás pendientes.</p>${table('Criterio y hallazgo|Acción|Responsable y plazo|Estado|Gestión',list.map(x=>{
- let t=a.actions?.[x.id]||{},i=bank.indexOf(x.q),s=actionStatus(t,x)
+ return `<section class="panel"><div class="line"><h2>${list.length} criterios en la selección</h2><select aria-label="Filtrar brechas" onchange="issueFilter=this.value;render()">${opts(['Atención','Críticas','Sin respuesta','Con plan','Vencidas','Todo'],issueFilter)}</select></div><p>Atención incluye controles críticos pendientes, puntajes menores a 3, respaldos observados y acciones abiertas. Selecciona Todo para incluir los demás pendientes.</p>${table('Criterio y hallazgo|Acción|Responsable y plazo|Estado|Gestión',list.map(x=>{
+ let t=assessment().actions?.[x.id]||{},i=bank.indexOf(x.q),s=actionStatus(t,x)
  return `<tr><td class="wrap"><b>${x.id} · ${esc(x.issue||'Resuelto')}</b>${x.blocked?' '+pill('Crítico','warn'):''}<p>${esc(x.q[2])}</p></td><td class="wrap">${esc(t.task||'—')}<p>${esc(t.close)}</p></td><td>${esc(t.owner||'—')}<p>${esc(t.due)}</p></td><td>${pill(esc(s),s==='Cerrada'?'':'warn')}</td><td>${btn('Evaluar','resolveItem('+i+')','','ghost')}${btn(t.task?'Editar':'Crear plan','plan('+i+')','pencil','ghost')}</td></tr>`
  }))}</section>`
 }
 function plan(i){
- let x=evaluate(a).items.find(x=>x.q===bank[i]),t=a.actions?.[x.id]||{}
+ let x=evaluate(assessment()).items.find(x=>x.q===bank[i]),t=assessment().actions?.[x.id]||{}
  form('Acción correctiva · '+x.id,'<p class="wide">'+esc(x.q[2])+'</p>'+field('Acción concreta','task',t.task,'text',true)+field('Responsable','owner',t.owner)+field('Fecha límite','due',t.due,'date')+field('Estado','state',x.issue&&t.state==='Cerrada'?'En curso':t.state,['Abierta','En curso','En revisión','Cerrada'],true)+field('Seguimiento o referencia de cierre','close',t.close||'Pendiente','text',true),d=>{
  if(d.state==='Cerrada'&&(x.issue||d.close==='Pendiente'))return 'Resuelve el hallazgo, acepta el respaldo y registra una referencia de cierre.'
- a.actions??={};a.actions[x.id]={...d,date:today()};save('Acción guardada')
+ assessment().actions??={};assessment().actions[x.id]={...d,date:today()};save('Acción guardada')
  })
 }
 
