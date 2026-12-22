@@ -10,3 +10,8 @@ Panel de sostenibilidad en español para un administrador. Empresas y contratos,
 6. El HTML portátil generado en la carpeta superior guarda en el navegador sin autenticación. Mantener privado cualquier archivo con la matriz original.
 
 Iconos Lucide incluidos con licencia en dist/Lucide-LICENSE.txt.
+
+## Método piloto 0.1
+El motor de dist/method.js calcula un índice provisional por perfil. Cada dimensión pesa un tercio. La categoría interna requiere completar la revisión y resolver todos los controles críticos. Los identificadores históricos de respuestas se mantienen. Los cortes y acciones se almacenan dentro del espacio de trabajo existente.
+
+Ejecutar node tests/engine.cjs para probar umbrales y bloqueos. El test usa una muestra sintética si no se ha instalado la matriz privada. El banco completo activa también las pruebas de perfiles y conteos.
