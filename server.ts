@@ -8,33 +8,85 @@ const initial=Bun.env.ESG_HASH
 if(!initial)throw Error('Falta la variable privada ESG_HASH')
 const sessions=new Map()
 let attempts=0,until=0
-const login=`<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ESG 4000 · Acceso</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 20%,#13514a,#072725 80%);font:15px system-ui;color:#163736;display:grid;place-items:center;min-height:100dvh}form{background:#fff;width:min(410px,92vw);padding:36px;border-radius:22px;box-shadow:0 24px 80px #001f1d77}span{color:#008765}h1{letter-spacing:-1px;margin:0 0 24px}p{color:#5b7473}input,button{display:block;padding:14px;font:inherit;border:1px solid #b9cccc;border-radius:9px;width:100%;margin:10px 0 18px}button{background:#00785f;color:white;font-weight:600;cursor:pointer;border:none;margin-bottom:0}</style><form><h1>ESG <span>4000</span></h1><p>Gestión de sostenibilidad</p><label>Contraseña de administrador<input type=password autocomplete=current-password required maxlength=180></label><div role=alert></div><button>Ingresar →</button></form><script>document.querySelector('form').onsubmit=async e=>{e.preventDefault();let r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pass:document.querySelector('input').value})});if(r.ok)location.reload();else document.querySelector('[role=alert]').textContent=r.status===429?'Espera un minuto y vuelve a intentar.':'Contraseña incorrecta.'}</script></html>`
+const login=await Bun.file('login.html').text()
+db.exec("CREATE TABLE IF NOT EXISTS readers(uid TEXT PRIMARY KEY, login TEXT UNIQUE, org TEXT NOT NULL, hash TEXT NOT NULL, expiry TEXT NOT NULL);CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, stamp TEXT, login TEXT, org TEXT, action TEXT)")
+const nowDay=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})
+const log=(name,org,action)=>db.query('INSERT INTO events(stamp,login,org,action) VALUES(?,?,?,?)').run(new Date().toISOString(),name,org,action)
+const doc=()=>JSON.parse(db.query('select doc from esg where id=1').get().doc)
+function clientView(org){
+ const years=[...new Set(org.rows.map(r=>r.date.slice(0,4)))].sort().reverse()
+ return {company:org.name,demo:!!org.demo,years:years.map(year=>{
+  const rows=org.rows.filter(r=>r.date.startsWith(year))
+  return {year,emissions:[1,2,3].map(scope=>{
+   const r=rows.filter(x=>x.scope===scope)
+   return r.length?r.reduce((s,x)=>s+x.value*x.factor/1000,0):null
+  }),metrics:org.metrics.map(m=>{
+   const rs=rows.filter(r=>r.metric===m.id)
+   return {name:m.name,dim:m.dim,unit:m.unit,goal:m.goal,dir:m.dir,value:rs.length?rs.reduce((s,r)=>s+r.value,0)/(m.agg==='Promedio'?rs.length:1):null}
+  })}
+ })}
+}
+const portal=await Bun.file('portal.html').text()
+
 Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async fetch(req){
  const path=new URL(req.url).pathname,post=req.method==='POST'
  const reply=(body='',status=200,type='text/plain',headers={})=>new Response(body,{status,headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",...headers}})
  if(path==='/health')return reply('ok')
  if(post&&req.headers.get('content-type')!=='application/json')return reply('',415)
  let sid=req.headers.get('cookie')?.match(/(?:^|; )esg=([a-f0-9-]+)/)?.[1]
- let authed=sessions.get(sid)>Date.now()
- if(path==='/'&&!post)return reply(authed?html:login,200,'text/html')
+ let session=sessions.get(sid),authed=session?.until>Date.now()
+ if(path==='/'&&!post)return reply(authed?(session.uid?portal:html):login,200,'text/html')
  let body
  try{if(post)body=await req.json()}catch{return reply('',400)}
- if(post&&(path==='/login'||(path==='/password'&&authed))){
+ if(post&&(path==='/login'||(path==='/password'&&authed&&!session.uid))){
  if(until<Date.now()){until=Date.now()+60000;attempts=0}
  if(++attempts>12)return reply('',429)
- let hash=db.query('select pass from esg where id=1').get().pass||initial
+ let user=path==='/login'&&typeof body?.user==='string'?body.user:''
+ let reader=user?db.query('select * from readers where login=?').get(user):null
+ let hash=reader?.hash||db.query('select pass from esg where id=1').get().pass||initial
  let pw=path==='/login'?body?.pass:body?.old
  if(typeof pw!=='string'||pw.length>180||!await Bun.password.verify(pw,hash))return reply('',403)
+ if(user&&(!reader||reader.expiry<nowDay()||!db.query('select uid from readers where uid=?').get(reader.uid)))return reply('',403)
  if(path==='/password'){
  if(typeof body.next!=='string'||body.next.length<12||body.next.length>180)return reply('',400)
  db.query('update esg set pass=? where id=1').run(await Bun.password.hash(body.next));sessions.clear();return reply('ok')}
- for(let [k,v] of sessions)if(v<Date.now())sessions.delete(k)
+ for(let [k,v] of sessions)if(v.until<Date.now())sessions.delete(k)
  let key=crypto.randomUUID()
- sessions.set(key,Date.now()+28800000)
+ sessions.set(key,{until:Date.now()+28800000,uid:reader?.uid});log(user||'Administrador',reader?.org||'','Inicio de sesión')
  return reply('ok',200,'text/plain',{'Set-Cookie':'esg='+key+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800'+(prod?'; Secure':'')})
  }
  if(!authed)return reply('',401)
- if(post&&path==='/logout'){sessions.delete(sid);return reply('ok')}
+  if(path==='/logout'&&post){sessions.delete(sid);return reply('ok')}
+ if(session.uid){
+  const account=db.query('select login,org,expiry from readers where uid=?').get(session.uid)
+  if(!account||account.expiry<nowDay()){sessions.delete(sid);return reply('',401)}
+  if(path!=='/summary'||req.method!=='GET')return reply('',403)
+  const org=doc()?.orgs.find(x=>x.id===account.org)
+  if(!org)return reply('',403)
+  return reply(JSON.stringify(clientView(org)),200,'application/json')
+ }
+ if(path==='/access'){
+  if(post){
+   if(body?.revoke){
+    const old=db.query('select * from readers where uid=?').get(body.revoke)
+    if(!old)return reply('',404)
+    db.query('delete from readers where uid=?').run(body.revoke)
+    for(let [key,v] of sessions)if(v.uid===body.revoke)sessions.delete(key)
+    log(old.login,old.org,'Acceso revocado')
+    return reply('ok')
+   }
+   const {name,org,expiry}=body||{}
+   if(!/^[a-z0-9._@-]{3,60}$/.test(name||'')||typeof expiry!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(expiry)||expiry<nowDay()||!doc()?.orgs.some(x=>x.id===org))return reply('',400)
+   const pass=crypto.randomUUID(),hash=await Bun.password.hash(pass)
+   const created=db.query('insert or ignore into readers values(?,?,?,?,?)').run(crypto.randomUUID(),name,org,hash,expiry)
+   if(!created.changes)return reply('',409)
+   log(name,org,'Cuenta creada')
+   return reply(JSON.stringify({pass}),200,'application/json')
+  }
+  return reply(JSON.stringify({accounts:db.query('SELECT uid,login,org,expiry FROM readers ORDER BY login').all(),history:db.query('SELECT * FROM events ORDER BY id DESC LIMIT 80').all()}),200,'application/json')
+ }
+
+
  if(path==='/api'){
  if(!post)return reply(db.query('select doc from esg where id=1').get().doc,200,'application/json')
  if(!Array.isArray(body?.orgs)||!body.orgs.length||!Number.isInteger(body.rev))return reply('',400)

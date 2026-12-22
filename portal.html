@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ESG 4000 · Portal de resultados</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f2f6f5;font:15px/1.5 "Segoe UI",Arial,sans-serif;color:#123535}header{background:#103b36;color:white;padding:20px 6%;font-size:21px;letter-spacing:-.6px}header,section,.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}header span{color:#9aefce}main{max-width:1150px;margin:32px auto;padding:0 5%}small{color:#526f6a}button,select{border:1px solid #dae6e2;font:inherit;font-size:14px;border-radius:10px;background:white;padding:10px 16px;cursor:pointer;color:#096550}h1{letter-spacing:-1px;margin:4px 0 12px}article{background:white;border:1px solid #dfe8e6;border-radius:17px;padding:24px;margin:20px 0;overflow:auto}.cards{display:flex;gap:14px;flex-wrap:wrap}.cards div{flex:1;min-width:145px;padding:17px;background:#e8f4f0;border-radius:12px}.cards div:first-child{background:#135b4c;color:white}strong{font-size:25px;display:block}h2{font-size:18px;margin:0 0 14px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}td,th{padding:13px 11px;border-bottom:1px solid #eef2f1;font-size:14px}th{color:#53716b}em{font-style:normal;color:#ad521d}b.ok{color:#027658}footer{color:#62746e;font-size:13px}@media print{button{display:none}article{overflow:visible}td,th{padding:7px;font-size:11px}}</style>
+<header><b>ESG <span>4000</span> &nbsp; / &nbsp; Portal de resultados</b><button onclick="exit()">Cerrar sesión</button></header>
+<main><section><div><small>CONSULTA · INFORME ANUAL</small><h1 id="nameOrg">Cargando…</h1></div><div class="row"><select id="year" aria-label="Año" onchange="render()"></select><button onclick="print()">Guardar PDF</button></div></section><div id="result"></div><footer>Resultados consolidados de todos los contratos. Uso informativo, sin certificación externa.</footer></main>
+<script>
+const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const num=v=>v==null?'—':v.toLocaleString('es-CL',{maximumFractionDigits:3})
+async function exit(){await fetch('/logout',{method:'POST',headers:{'Content-Type':'application/json'}});location.reload()}
+let data
+function render(){
+ const d=data.years[year.value]
+ if(!d){result.innerHTML='<article>La empresa todavía no tiene mediciones.</article>';return}
+ let es=d.emissions,all=es.some(x=>x!=null)?es.reduce((s,v)=>s+(v||0),0):null
+ result.innerHTML=`<article><h2>Emisiones registradas · tCO₂e</h2><div class="cards">${[all,...es].map((v,i)=>'<div>'+(i?'Alcance '+i:'Total registrado')+'<strong>'+num(v)+'</strong></div>').join('')}</div></article><article><h2>Desempeño de indicadores</h2><table><tr><th>Indicador</th><th>Dimensión</th><th>Resultado</th><th>Meta</th><th>Estado</th></tr>${d.metrics.map(m=>`<tr><td>${escapeText(m.name)}</td><td>${escapeText(m.dim)}</td><td>${num(m.value)} ${escapeText(m.unit)}</td><td>${escapeText(m.dir)} ${num(m.goal)}</td><td>${m.value==null?'Sin medición':(m.dir==='≥'?m.value>=m.goal:m.value<=m.goal)?'<b class="ok">En meta</b>':'<em>Fuera de meta</em>'}</td></tr>`).join('')}</table></article>`
+}
+async function load(){
+ let r=await fetch('/summary');if(!r.ok){location.reload();return}
+ data=await r.json();nameOrg.textContent=data.company+(data.demo?' · Demo':'')
+ year.replaceChildren(...data.years.map((x,i)=>new Option(x.year,i)));render()
+}
+load().catch(()=>nameOrg.textContent='Error de conexión. Recarga la página.')
+</script></html>

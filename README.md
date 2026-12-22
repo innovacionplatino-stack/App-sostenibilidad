@@ -15,3 +15,8 @@ Iconos Lucide incluidos con licencia en dist/Lucide-LICENSE.txt.
 El motor de dist/method.js calcula un índice provisional por perfil. Cada dimensión pesa un tercio. La categoría interna requiere completar la revisión y resolver todos los controles críticos. Los identificadores históricos de respuestas se mantienen. Los cortes y acciones se almacenan dentro del espacio de trabajo existente.
 
 Ejecutar node tests/engine.cjs para probar umbrales y bloqueos. El test usa una muestra sintética si no se ha instalado la matriz privada. El banco completo activa también las pruebas de perfiles y conteos.
+
+## Portal y panel ejecutivo
+El acceso de administración conserva su contraseña. Para dar lectura a un tercero, seleccionar su empresa y abrir Configuración > Crear acceso. La vista Consulta expone únicamente emisiones agregadas e indicadores anuales de todos sus contratos. El administrador define usuario y vencimiento y recibe la clave generada una vez. La revocación corta futuras lecturas, sin retirar copias ya descargadas. Las cuentas y eventos de acceso residen en SQLite y no se incluyen en la copia JSON de indicadores.
+La pantalla Registros admite una plantilla CSV de hasta 1.000 registros. Usa UTF-8, delimitador punto y coma y fecha AAAA-MM-DD. El importador rechaza el lote si detecta errores o duplicados.
+La versión HTML autónoma es monousuario. Las cuentas y el portal funcionan solo en el servidor.

@@ -6,5 +6,5 @@ RUN python build.py
 FROM oven/bun:1.3.14
 WORKDIR /srv
 COPY --from=builder /build/app.html .
-COPY server.ts .
+COPY server.ts login.html portal.html ./
 CMD ["bun","server.ts"]
