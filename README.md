@@ -30,3 +30,12 @@ En Empresas y contratos, Eliminar mueve los datos a la Papelera. El contrato sal
 En Registros, la selección múltiple se limita al período, contrato y búsqueda visibles. La papelera de registros recupera lotes por contrato. Para recuperar mediciones de un contrato eliminado, restaurar primero el contrato.
 
 En Evaluación ESG, la empresa conserva las respuestas previas. Cada contrato mantiene por separado su sector, respuestas, referencias, acciones y cortes. El período afecta a las mediciones. Los cortes conservan el histórico del cuestionario. Eliminar evaluación permite restaurar el conjunto desde Evaluaciones eliminadas. Quitar una respuesta individual también elimina su referencia de respaldo. Eliminar un corte es definitivo.
+
+## Resultados y mejora continua
+La madurez se muestra junto a la cobertura de cada dimensión. Los cortes comparables usan el mismo perfil y edición. Las referencias descriptivas de 3 y 4,5 puntos orientan la revisión y se distinguen de la clasificación final. Una medición sin meta no se clasifica como buena o mala.
+
+La propuesta prioriza hasta seis hallazgos del perfil activo y tres indicadores fuera de meta del período. Los plazos y responsables son orientativos. Una acción solo se incorpora al aceptar la selección o al guardarla manualmente. Cada plan agrupa acciones por nombre dentro de la empresa o contrato. El avance previsto supone trabajo uniforme en días corridos. La media de avance usa igual peso por acción.
+
+Informes permite descargar el resumen PDF o el informe completo con criterios del perfil, anexo de los demás sectores, referencias, cronograma e historial. El PDF se genera en el navegador, con texto en alfabeto latino y sin adjuntos. Revisar la confidencialidad de las referencias antes de compartirlo.
+
+Ejecutar node tests/progress.cjs para probar la generación de vistas, los planes y el PDF con datos ficticios.

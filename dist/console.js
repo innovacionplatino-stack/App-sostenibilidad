@@ -22,7 +22,7 @@ function executive(){
  const e=evaluate(assessment()),r=carbon(),pr=atPeriod(prior(period)).filter(x=>x.scope)
  const ms=a.metrics.filter(m=>value(m)!=null),off=ms.filter(m=>!meets(m,value(m)))
  const total=r.length?sum(r,co2):null,previous=pr.length?sum(pr,co2):null
- const overdue=e.items.filter(x=>actionStatus(assessment().actions?.[x.id]||{},x)==='Vencida')
+ const overdue=jobs(e).filter(j=>j.status==='Vencida')
  const n=e.items.length-e.pending,pct=e.items.length?Math.round(n*100/e.items.length):0
  const first=e.items.find(x=>x.blocked)||e.items.find(x=>x.issue)
  const card=(title,val,unit,ico,color,caption,fn)=>`<button class="stat pulse" onclick="${fn}"><div class="row"><span class="badge" style="--c:${color}">${icon(ico,19)}</span><h3>${title}</h3></div><div><strong>${val}</strong> <small>${unit}</small></div><div class="line tiny">${caption}${icon('arrow-up-right',15)}</div></button>`

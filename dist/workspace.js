@@ -16,9 +16,9 @@ const hints=[
  'Elige qué evaluar y responde una pregunta a la vez.',
  'Elige contrato y período arriba. Descarga los datos o guarda el informe en PDF.',
  'Gestiona tu contraseña y los respaldos del espacio de trabajo.',
- 'Consulta los componentes de la norma y las reglas de puntuación.',
+ 'Guía de la norma y biblioteca de criterios.',
  'Revisa el puntaje de cada dimensión y los controles que requieren atención.',
- 'Asigna responsables y plazos para resolver las brechas detectadas.',
+ 'Organiza acciones, compara el avance con los plazos y registra cada revisión.',
  'Elige una tarea para comenzar.',
  'Selecciona una empresa para ver y administrar sus contratos.',
  'Da acceso de lectura a los resultados de una empresa.',
@@ -63,8 +63,9 @@ function draw(){
  $('side').innerHTML=sidebar()
  let years=[...new Set([year,year-1,...(a?.rows||[]).map(x=>+x.date.slice(0,4)),+period.slice(0,4)])].sort((x,y)=>y-x)
  $('bar').innerHTML=`<div class="row">${btn('',"document.body.classList.toggle('open')",'menu','mob')}${icon('factory')}${a?`<select aria-label="Empresa" class="org" onchange="openOrg(+this.value,page)">${opts(data.orgs.map((x,i)=>[i,x.name]),data.orgs.indexOf(a))}</select>${a.demo?pill('Demo','warn'):''}`:'Sin empresa activa'}</div>${[0,1,2,3,5].includes(page)?`<div class="row"><select aria-label="Contrato" onchange="changeSite(this.value)">${opts([['','Todos los contratos'],...a.sites],site)}</select><select aria-label="Período" onchange="period=this.value;render()">${opts(years.flatMap(y=>[[y,'Año '+y],...months.map((x,i)=>[y+'-'+String(i+1).padStart(2,'0'),x+' '+y])]),period)}</select></div>`:btn('Cómo usar ESG 4000','guide()','circle-check','ghost')}`
- let actions=[['Nuevo registro','record()'],['Crear indicador','indicator()'],['Registrar emisión','record(null,true)'],['Nuevo registro','record()'],['Exportar','diagnosticCSV()','download'],['Guardar PDF','print()','printer'],null,['Iniciar diagnóstico','go(4);resetFilters()','list-checks'],['Exportar evaluación','exportEvaluation()','download'],['Exportar plan','exportEvaluation()','download'],null,['Nueva empresa','company()'],remote?['Crear usuario','addReader()','users']:null,null]
+ let actions=[['Nuevo registro','record()'],['Crear indicador','indicator()'],['Registrar emisión','record(null,true)'],['Nuevo registro','record()'],['Exportar','diagnosticCSV()','download'],['Descargar PDF completo','fullPDF()','download'],null,['Iniciar diagnóstico','go(4);resetFilters()','list-checks'],['Descargar PDF completo','fullPDF()','download'],['Nueva acción','editJob()','plus'],null,['Nueva empresa','company()'],remote?['Crear usuario','addReader()','users']:null,null]
  let item=actions[page]
+ if(page===7)item=['Descargar PDF completo','fullPDF()','download']
  $('screen').innerHTML=`<div class="printonly">ESG 4000 · ${esc(a?.name)} · ${esc(site||'Todos los contratos')} · ${period}</div>${tabs()}<div class="line title"><div><h1>${names[page]}</h1><p>${hints[page]}</p></div>${item?btn(item[0],item[1],item[2]||'plus','primary'):''}</div>`+([4,7,8,9].includes(page)?contextBar():``)+[executive,indicators,footprint,records,diagnosis,report,account,normPage,results,actionPage,home,companies,users,trashPage][page]()
  if(page===12&&remote)team()
 }
@@ -169,9 +170,9 @@ function assessment(s=site){
 }
 const storageNote=()=>remote?'Los cambios se guardan en la base de datos de Railway. Descarga una copia en Mi cuenta → Crear respaldo.':'Esta copia guarda los cambios solo en este navegador.'
 const scopeName=()=>site?'Contrato · '+site:'Empresa completa'
-function changeSite(s){site=s;cursor=0;resetFilters()}
+function changeSite(s){planGroup='';site=s;cursor=0;resetFilters()}
 function contextBar(){
- return `<section class="panel context"><div class="line"><label>¿Qué quieres evaluar? <select aria-label="Ámbito de evaluación" onchange="changeSite(this.value)">${opts([['','Empresa completa'],...a.sites.map(s=>[s,'Contrato · '+s])],site)}</select></label><small>${site?'Evaluación independiente de este contrato.':'Evaluación propia de la empresa. Los contratos se evalúan por separado.'}</small></div>${profileBar()}</section>`
+ return `<section class="panel context"><div class="line"><label>¿Qué quieres evaluar? <select aria-label="Ámbito de evaluación" onchange="changeSite(this.value)">${opts([['','Empresa completa'],...a.sites.map(s=>[s,'Contrato · '+s])],site)}</select></label><small>${site?'Evaluación independiente de este contrato.':'Evaluación propia de la empresa. Los contratos se evalúan por separado.'}</small></div>${page===4?profileBar():`<details><summary>Sector · ${profile(assessment())} · Cambiar</summary>${profileBar()}</details>`}</section>`
 }
 function profileBar(){
  let baseCount=bank.filter(q=>q[4]==='General').length
@@ -263,7 +264,7 @@ function indicators(){
  return `<section class="panel measure"><div class="line"><small>${esc(m.dim)} · ${esc(componentOf(m)||'Sin código')}</small>${pill(t,ok?'':v==null?'gray':'warn')}</div>
  <h2>${esc(m.name)}</h2><p>${esc(meaning(m))}</p>
  <small>${esc(m.agg)} del período</small><div class="reading">${num(v)} <small>${esc(m.unit)}</small></div>
- <b>${limit?'Máximo':'Mínimo'} · ${num(m.goal)} ${esc(m.unit)}</b>
+ ${meter(m)}
  <p>${v==null?'Agrega una medición para comparar.':gap===0?'Meta exacta':(ok?'Margen a favor':limit?'Exceso':'Faltan')+' · '+num(+gap.toFixed(4))+' '+(m.unit==='%'?'puntos porcentuales':esc(m.unit))}</p>
  <small>Responsable · ${esc(m.owner||'Sin asignar')}</small><div class="row">${btn('Medir','record(null,false,'+i+')','plus','primary')}${btn('Ver detalle','detail('+i+')')}${btn('','indicator('+i+')','pencil','ghost')}${btn('','dropMetric('+i+')','trash','ghost danger')}</div></section>`
  }).join('')||'<p>No hay indicadores con estos filtros.</p>'}</div>`
@@ -275,7 +276,7 @@ function footprint(){
  return `<div class="grid">${titles.map((t,i)=>{
  const r=carbon().filter(x=>!i||x.scope===i)
  return `<button class="emCard" aria-pressed="${scopeView===i}" onclick="scopeView=${i};render();document.getElementById('activities').scrollIntoView({block:'center'})"><b>${i?'Alcance '+t:t}</b><span class="reading">${r.length?num(+sum(r,co2).toFixed(3)):'—'} <small>tCO₂e</small></span><small>${defs[i]}</small><span>Ver ${r.length} actividades ↓</span></button>`
- }).join('')}</div><p>Una tCO₂e equivale a una tonelada de dióxido de carbono equivalente. Selecciona una tarjeta para filtrar las actividades de abajo.</p>${charts()}<section class="panel" id="activities"><div class="line"><h2>Actividades · ${scopeView?'Alcance '+scopeView:'Todos los alcances'}</h2>${btn('Volver a los alcances','scrollTo(0,0)','','ghost')}</div><p>Cantidad × factor en kgCO₂e por unidad ÷ 1.000 = toneladas de CO₂ equivalente. ${a.demo?'Factores ilustrativos.':''}</p>${recordsTable(rr,true)}</section>`
+ }).join('')}</div><p>${carbonRead()} Una tCO₂e equivale a una tonelada de dióxido de carbono equivalente. Selecciona una tarjeta para filtrar las actividades de abajo.</p>${charts()}<section class="panel" id="activities"><div class="line"><h2>Actividades · ${scopeView?'Alcance '+scopeView:'Todos los alcances'}</h2>${btn('Volver a los alcances','scrollTo(0,0)','','ghost')}</div><p>Cantidad × factor en kgCO₂e por unidad ÷ 1.000 = toneladas de CO₂ equivalente. ${a.demo?'Factores ilustrativos.':''}</p>${recordsTable(rr,true)}</section>`
 }
 
 

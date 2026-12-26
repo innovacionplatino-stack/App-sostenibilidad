@@ -51,18 +51,10 @@ function review(i){
  assessment().proofs??={};assessment().proofs[id]={...d,date:today(),answer:raw};save('Revisión guardada')
  })
 }
-function scorePanel(e){
- return `<section class="panel"><div class="line"><div><h2>Índice de madurez · ${esc(profile(assessment()))}</h2><p>${edition} · ${e.ready?'Clasificación interna':'Resultado parcial sin categoría'}</p></div>${pill(e.status,e.ready?'':'warn')}</div>
- <div class="grid rating"><div><small>Índice sobre 5</small><strong>${fixed(e.index)}</strong><small>${e.index==null?'Faltan dimensiones':fixed((e.index-1)*25)+' / 100 puntos'}</small></div>
- ${e.axes.map(d=>`<div><small>${d.d}</small><strong>${fixed(d.score)}</strong><small>${d.rated} de ${d.n} componentes con datos</small></div>`).join('')}</div>
- <p>${e.items.length-e.pending} de ${e.items.length} criterios revisados con respaldo · ${e.excluded} exclusiones aceptadas · ${e.blocked} controles críticos por resolver.</p>
- <p>${e.ready?'Resultado interno del piloto. No acredita certificación ni habilitación contractual.':'Para clasificar, revisa todos los respaldos, cubre las tres dimensiones y resuelve los controles críticos.'}</p>
- <div class="row">${page===8?'':btn('Ver evaluación','go(8)','chart-no-axes-combined','ghost')}${btn('Gestionar brechas','go(9)','clipboard-list','ghost')}</div></section>`
-}
 function results(){
  let e=evaluate(assessment())
- return scorePanel(e)+`<section class="panel"><div class="line"><h2>Control de requisitos críticos</h2>${btn('Guardar corte','snapshot()','plus')}</div>${table('Criterio|Requisito|Respuesta|Estado|Revisión',e.items.filter(x=>x.key).map(x=>`<tr><td>${x.id}</td><td class="wrap">${esc(x.q[2])}</td><td>${esc(x.raw||'Pendiente')}</td><td>${x.blocked?pill(esc(x.issue),'warn'):pill('Conforme')}</td><td>${btn('Revisar','resolveItem('+bank.indexOf(x.q)+')','','ghost')}</td></tr>`))}</section>
- <section class="panel"><h2>Resultados por componente</h2><p>Se excluyen los criterios sin puntuación del promedio provisional. Un guion indica ausencia de datos puntuables.</p>${table('Componente|Dimensión|Puntuables|Por revisar|Puntaje',e.groups.map(g=>`<tr><td class="wrap">${g.c} · ${esc(g.t)}</td><td>${g.d}</td><td>${g.valid} / ${g.n}</td><td>${g.pending}</td><td>${fixed(g.score)}</td></tr>`))}</section>`+historyPanel()
+ return scorePanel(e)+`<section class="panel"><div class="line"><h2>Control de requisitos críticos</h2></div>${table('Criterio|Requisito|Respuesta|Estado|Revisión',e.items.filter(x=>x.key).map(x=>`<tr><td>${x.id}</td><td class="wrap">${esc(x.q[2])}</td><td>${esc(x.raw||'Pendiente')}</td><td>${x.blocked?pill(esc(x.issue),'warn'):pill('Conforme')}</td><td>${btn('Revisar','resolveItem('+bank.indexOf(x.q)+')','','ghost')}</td></tr>`))}</section>
+ <section class="panel"><h2>Resultados por componente</h2><p>Se excluyen los criterios sin puntuación del promedio provisional. Un guion indica ausencia de datos puntuables.</p>${table('Componente|Dimensión|Puntuables|Por revisar|Puntaje|Lectura',e.groups.map(g=>`<tr><td class="wrap">${g.c} · ${esc(g.t)}</td><td>${g.d}</td><td>${g.valid} / ${g.n}</td><td>${g.pending}</td><td>${fixed(g.score)}</td><td>${level(g.score)}${g.pending?" · parcial":""}</td></tr>`))}</section>`+historyPanel()
 }
 function resolveItem(i){
  let q=bank[i];cursor=0;sector='Perfil';area='';component=q[1];onlyOpen=false;if(q[4]!=='General'&&q[4]!==profile(assessment())){component='';return notify('Selecciona el sector '+q[4]+' en el cuestionario para ver esta pregunta.')}cursor=questions().indexOf(q);go(4)
@@ -95,26 +87,6 @@ function actionStatus(t,x){
  return t.due<today()?'Vencida':t.state
 }
 let issueFilter='Atención'
-function actionPage(){
- const e=evaluate(assessment()),all=e.items.filter(x=>x.issue||assessment().actions?.[x.id]).sort((x,y)=>Number(y.blocked)-Number(x.blocked))
- let list=all.filter(x=>{
- let t=assessment().actions?.[x.id],s=actionStatus(t||{},x)
- return issueFilter==='Todo'||(issueFilter==='Atención'?(x.blocked||x.issue==='Brecha de gestión'||x.proof?.state==='Observada'||t&&s!=='Cerrada'):issueFilter==='Críticas'?x.blocked:issueFilter==='Con plan'?!!t:issueFilter==='Vencidas'?s==='Vencida':x.issue==='Sin respuesta')
- })
- return `<section class="panel"><div class="line"><h2>${list.length} criterios en la selección</h2><select aria-label="Filtrar brechas" onchange="issueFilter=this.value;render()">${opts(['Atención','Críticas','Sin respuesta','Con plan','Vencidas','Todo'],issueFilter)}</select></div><p>Atención incluye controles críticos pendientes, puntajes menores a 3, respaldos observados y acciones abiertas. Selecciona Todo para incluir los demás pendientes.</p>${table('Criterio y hallazgo|Acción|Responsable y plazo|Estado|Gestión',list.map(x=>{
- let t=assessment().actions?.[x.id]||{},i=bank.indexOf(x.q),s=actionStatus(t,x)
- return `<tr><td class="wrap"><b>${x.id} · ${esc(x.issue||'Resuelto')}</b>${x.blocked?' '+pill('Crítico','warn'):''}<p>${esc(x.q[2])}</p></td><td class="wrap">${esc(t.task||'—')}<p>${esc(t.close)}</p></td><td>${esc(t.owner||'—')}<p>${esc(t.due)}</p></td><td>${pill(esc(s),s==='Cerrada'?'':'warn')}</td><td>${btn('Evaluar','resolveItem('+i+')','','ghost')}${btn(t.task?'Editar':'Crear plan','plan('+i+')','pencil','ghost')}</td></tr>`
- }))}</section>`
-}
-function plan(i){
- let x=evaluate(assessment()).items.find(x=>x.q===bank[i]),t=assessment().actions?.[x.id]||{}
- form('Acción correctiva · '+x.id,'<p class="wide">'+esc(x.q[2])+'</p>'+field('Acción concreta','task',t.task,'text',true)+field('Responsable','owner',t.owner)+field('Fecha límite','due',t.due,'date')+field('Estado','state',x.issue&&t.state==='Cerrada'?'En curso':t.state,['Abierta','En curso','En revisión','Cerrada'],true)+field('Seguimiento o referencia de cierre','close',t.close||'Pendiente','text',true),d=>{
- if(d.state==='Cerrada'&&(x.issue||d.close==='Pendiente'))return 'Resuelve el hallazgo, acepta el respaldo y registra una referencia de cierre.'
- assessment().actions??={};assessment().actions[x.id]={...d,date:today()};save('Acción guardada')
- })
-}
-
-
 function methodNote(){
  return `<details class="panel method"><summary>Reglas de evaluación · Piloto 0.1</summary>
  <h3>Alcance y evidencia</h3><p>El perfil general considera 106 criterios. Minería agrega 99 y construcción agrega 101. Identifica el proceso, el período, la ubicación del respaldo y quién revisó cada respuesta. Si cambia una respuesta se exige una nueva revisión. El nombre del revisor es declarativo.</p>
