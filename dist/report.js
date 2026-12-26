@@ -93,12 +93,14 @@ function fullPDF(brief=false){
  function schedule(tasks,title){
  heading(title)
  if(!tasks.length){line('Sin acciones en esta sección.');return}
- const first=tasks.map(t=>t.start).sort()[0],last=tasks.map(t=>t.due).sort().at(-1),span=days(first,last)+1
- line('Carta Gantt · '+first+' al '+last+' · Azul indica el plazo y verde el avance registrado.',10,false,grey)
+ tasks=tasks.slice().sort((a,b)=>a.start.localeCompare(b.start))
+ const {start:first,end:last,span,count}=weeksOf(tasks)
+ line('Carta Gantt · Lunes a domingo · '+first+' al '+last+' · Azul indica el plazo y verde el avance registrado.',10,false,grey)
  for(const [i,t] of tasks.entries()){
- room(72);line((i+1)+'. '+t.task,10,true);line(t.start+' al '+t.due+'   /   '+t.progress+' %   /   '+t.owner)
+ room(72);line(weekName(t,first)+' · '+t.task,10,true);line(t.start+' al '+t.due+'   /   '+t.progress+' %   /   '+t.owner)
  const left=40+510*days(first,t.start)/span,w=510*(days(t.start,t.due)+1)/span
- room(22);rect(40,y-6,510,10,light);rect(left,y-6,w,10,'0.59 0.76 0.87');rect(left,y-6,w*t.progress/100,10,green);y+=21
+ room(22);rect(40,y-6,510,10,light);rect(left,y-6,w,10,'0.59 0.76 0.87');rect(left,y-6,w*t.progress/100,10,green);for(let k=1;k<count&&count<=104;k++)rect(40+510*k/count,y-6,0.8,10,'1 1 1')
+ y+=21
  }
  if(brief)return
  for(const [i,t] of tasks.entries()){

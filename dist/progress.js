@@ -91,23 +91,47 @@ function suggest(){
  if(value(m)==null||meets(m,value(m))||jobs(e).some(j=>j.metric===m.id&&j.period===period))continue
  items.push({metric:m.id,period,task:(m.dir==='≤'?'Reducir ':'Aumentar ')+m.name,objective:'Analizar causas y verificar la siguiente medición de '+m.name+' · '+period,owner:m.owner||'Operaciones',priority:'Media',target:m.dir+' '+m.goal+' '+m.unit,reason:targetText(m)})
  }
- return items.map((t,i)=>({...t,group:'Mejora ESG · '+today(),start:addDays(today(),Math.floor(i/2)*7),due:addDays(today(),Math.floor(i/2)*7+(t.priority==='Alta'?6:13)),state:'Abierta',progress:0}))
+ return weeklyTasks(items.map(t=>({...t,group:'Mejora ESG · '+today(),state:'Abierta',progress:0})))
+}
+function mondayOf(date){return addDays(date,-((new Date(date).getUTCDay()+6)%7))}
+function nextMonday(date){return mondayOf(addDays(date,6))}
+function firstFreeMonday(group){
+ const last=jobs().filter(t=>t.group===group).map(t=>t.due).sort().at(-1)
+ return nextMonday(last&&last>=today()?addDays(last,1):today())
+}
+function weeklyTasks(list,first=list.length?firstFreeMonday(list[0].group):nextMonday(today())){
+ return list.map((t,i)=>({...t,start:addDays(first,7*i),due:addDays(first,7*i+6)}))
+}
+const shortDay=date=>date.slice(8)+'/'+date.slice(5,7)
+function weeksOf(list){
+ const start=mondayOf(list.map(t=>t.start).sort()[0])
+ const end=addDays(mondayOf(list.map(t=>t.due).sort().at(-1)),6)
+ const span=days(start,end)+1
+ return {start,end,span,count:span/7}
+}
+function weekName(t,start){
+ const a=1+Math.floor(days(start,t.start)/7),b=1+Math.floor(days(start,t.due)/7)
+ return a===b?'Semana '+a:'Semanas '+a+' a '+b
 }
 function gantt(list){
  if(!list.length)return '<p>Aún no hay actividades programadas.</p>'
- const start=list.map(t=>t.start).sort()[0],end=list.map(t=>t.due).sort().at(-1),span=days(start,end)+1,steps=Math.min(6,span)
- const now=days(start,today())
- return `<div class="scroll"><div class="schedule"><div class="gRow"><b>Acción · avance</b><div style="display:flex;justify-content:space-between">${Array.from({length:steps},(_,i)=>'<small>'+addDays(start,Math.round(i*(span-1)/Math.max(1,steps-1)))+'</small>').join('')}</div></div>
- ${list.map((t,i)=>`<div class="gRow"><span>${i+1}. ${esc(t.task)} · <b>${t.progress}%</b><small>${esc(t.start)} → ${esc(t.due)} · ${esc(t.owner)}</small></span><div class="lane"><span style="left:${100*days(start,t.start)/span}%;width:${100*(days(t.start,t.due)+1)/span}%"><i style="width:${t.progress}%"></i></span>${now>=0&&now<span?'<u style="left:'+100*now/span+'%"></u>':''}</div></div>`).join('')}</div></div><p>Azul claro · plazo programado &nbsp; Verde · avance informado &nbsp; Rojo · hoy, si está dentro del calendario.</p>`
+ list=list.slice().sort((a,b)=>a.start.localeCompare(b.start))
+ const {start,end,span,count}=weeksOf(list),now=days(start,today())
+ const headers=Array.from({length:count},(_,i)=>{
+ const mon=addDays(start,7*i),sun=addDays(mon,6)
+ return `<div><b>Semana ${i+1}</b><small>${shortDay(mon)} – ${shortDay(sun)}</small></div>`
+ }).join('')
+ return `<p>Lunes a domingo · ${start} al ${end}</p><div class="scroll"><div class="schedule" style="--weeks:${count};min-width:${Math.max(575,240+count*112)}px"><div class="gRow"><b>Acción · avance</b><div class="weekHead">${headers}</div></div>
+ ${list.map((t,i)=>`<div class="gRow"><span><b>${weekName(t,start)} · ${t.progress}%</b><br>${esc(t.task)}<small>${shortDay(t.start)} – ${shortDay(t.due)} · ${esc(t.owner)}</small></span><div class="lane"><span style="left:${100*days(start,t.start)/span}%;width:${100*(days(t.start,t.due)+1)/span}%"><i style="width:${t.progress}%"></i></span>${now>=0&&now<span?'<u style="left:'+100*now/span+'%"></u>':''}</div></div>`).join('')}</div></div><p>Azul claro · plazo programado &nbsp; Verde · avance informado &nbsp; Rojo · hoy, si está dentro del calendario.</p>`
 }
 let draft=[],planGroup=''
 function proposal(){
  draft=suggest()
  if(!draft.length)return notify('No hay hallazgos o metas fuera de rango sin acción asignada.')
- showPanel('Propuesta de mejora · '+scopeName(),`<p>Se priorizan hasta seis criterios pendientes, empezando por los críticos, y hasta tres metas incumplidas de ${esc(period)}. Los responsables y plazos son sugeridos. Revisa antes de incorporar.</p><div id="preview"></div>${draft.map((t,i)=>`<div class="binrow"><label><input type="checkbox" class="acceptTask" checked onchange="previewPlan()"> ${esc(t.id||'Indicador')} · ${esc(t.task)}</label><p>${esc(t.reason)} · ${esc(t.objective)}</p><small>Objetivo · ${esc(t.target)}</small></div>`).join('')}<div class="actions">${btn('Incorporar selección','acceptPlan()','plus','primary')}</div>`)
+ showPanel('Propuesta de mejora · '+scopeName(),`<p>Se priorizan hasta seis criterios pendientes, empezando por los críticos, y hasta tres metas incumplidas de ${esc(period)}. Cada actividad ocupa una semana completa. Si quitas una, las siguientes se adelantan siete días.</p><div id="preview"></div>${draft.map((t,i)=>`<div class="binrow"><label><input type="checkbox" class="acceptTask" checked onchange="previewPlan()"> ${esc(t.id||'Indicador')} · ${esc(t.task)}</label><p>${esc(t.reason)} · ${esc(t.objective)}</p><small>Objetivo · ${esc(t.target)}</small></div>`).join('')}<div class="actions">${btn('Incorporar selección','acceptPlan()','plus','primary')}</div>`)
  previewPlan()
 }
-const chosenTasks=()=>draft.filter((t,i)=>document.querySelectorAll('.acceptTask')[i]?.checked)
+const chosenTasks=()=>weeklyTasks(draft.filter((t,i)=>document.querySelectorAll('.acceptTask')[i]?.checked),draft[0].start)
 function previewPlan(){$('preview').innerHTML=gantt(chosenTasks())}
 function acceptPlan(){
  const list=chosenTasks()
@@ -140,9 +164,11 @@ function actionPage(){
 }
 function editJob(n=-1,newGroup=false,q=-1){
  const t=jobs()[n]||{},x=t.x||evaluate(assessment()).items.find(x=>x.q===bank[q]),id=t.id||x?.id||'manual-'+uid()
- const opt=optionalJobField
+ const opt=optionalJobField,first=t.start||firstFreeMonday(newGroup?null:planGroup||'Plan de mejora')
  form(n>=0?'Actualizar acción':newGroup?'Nuevo plan · primera acción':'Nueva acción',
- (x?'<p class="wide">'+esc(x.q[2])+'</p>':'')+field('Nombre del plan','group',newGroup?'':t.group||planGroup||'Plan de mejora','text',true)+field('Acción concreta','task',t.task,'text',true)+opt('Problema o causa','objective',t.objective||x?.issue)+field('Resultado verificable','target',t.target||x?.q[5]||t.task,'text',true)+field('Responsable','owner',t.owner)+field('Prioridad','priority',t.priority||'Media',['Alta','Media','Baja'])+field('Inicio','start',t.start||today(),'date')+field('Fecha límite','due',t.due||addDays(today(),14),'date')+field('Avance real (%)','progress',t.progress||0,'number',false,'min="0" max="100"')+field('Estado','state',t.status==='Reabrir'?'En curso':t.state,['Abierta','En curso','En revisión','Cerrada'])+opt('Recursos o presupuesto','resources',t.resources)+opt('Obstáculos y siguiente paso','next',t.next)+opt('Referencia de evidencia o folio de cierre','close',t.close)+field('Comentario para el historial','note',n<0?'Inicio de acción':'','text',true),d=>{
+ (x?'<p class="wide">'+esc(x.q[2])+'</p>':'')+field('Nombre del plan','group',newGroup?'':t.group||planGroup||'Plan de mejora','text',true)+field('Acción concreta','task',t.task,'text',true)+opt('Problema o causa','objective',t.objective||x?.issue)+field('Resultado verificable','target',t.target||x?.q[5]||t.task,'text',true)+field('Responsable','owner',t.owner)+field('Prioridad','priority',t.priority||'Media',['Alta','Media','Baja'])+field('Inicio · lunes','start',first,'date',false,`onchange="if(this.value){this.value=mondayOf(this.value);this.form.elements.due.value=addDays(this.value,6)}"`)+field('Término · domingo','due',t.due||addDays(first,6),'date',false,'readonly')+field('Avance real (%)','progress',t.progress||0,'number',false,'min="0" max="100"')+field('Estado','state',t.status==='Reabrir'?'En curso':t.state,['Abierta','En curso','En revisión','Cerrada'])+opt('Recursos o presupuesto','resources',t.resources)+opt('Obstáculos y siguiente paso','next',t.next)+opt('Referencia de evidencia o folio de cierre','close',t.close)+field('Comentario para el historial','note',n<0?'Inicio de acción':'','text',true),d=>{
+ if((d.start!==t.start||d.due!==t.due)&&(mondayOf(d.start)!==d.start||addDays(d.start,6)!==d.due))return 'Selecciona una semana completa de lunes a domingo.'
+ if((d.start!==t.start||d.due!==t.due||d.group!==t.group)&&jobs().some(j=>j.id!==id&&j.group===d.group&&j.start<=d.due&&j.due>=d.start))return 'Esta semana ya tiene una actividad en el mismo plan. Selecciona otro lunes.'
  if(d.start>d.due)return 'La fecha de término debe ser posterior o igual al inicio.'
  d.progress=+d.progress
  if(d.state==='Cerrada'&&(d.progress!==100||!d.close||d.close==='Pendiente'||x?.issue))return 'Para cerrar, registra 100 %, identifica la evidencia y resuelve el criterio vinculado con su respaldo aceptado.'

@@ -15,15 +15,28 @@ const test=assessment();test.profile='Minería'
 for(const q of bank.slice(0,55))test.answers[q[0]]=q[3].includes('Likert')?'3':'Sí'
 test.answers.P013='No'
 draft=suggest();assert(draft.length>0);assert(gantt(draft).includes('lane'))
+assert.equal(nextMonday('2026-12-25'),'2026-12-28')
+assert.equal(nextMonday('2026-12-28'),'2026-12-28')
+assert.equal(nextMonday('2027-01-03'),'2027-01-04')
+assert.equal(weeklyTasks([{},{}],'2026-12-28')[1].due,'2027-01-10')
+for(const [i,t] of draft.entries()){
+ assert.equal(new Date(t.start).getUTCDay(),1)
+ assert.equal(new Date(t.due).getUTCDay(),0)
+ assert.equal(days(t.start,t.due),6)
+ assert.equal(days(draft[0].start,t.start),7*i)
+}
+document.querySelectorAll=()=>draft.map((t,i)=>({checked:i!==0}))
+if(draft.length>1)assert.equal(chosenTasks()[0].start,draft[0].start)
 document.querySelectorAll=()=>draft.map(()=>({checked:true}))
 acceptPlan()
 assert.equal(jobs().length,draft.length)
 let submit
 form=(title,body,fn)=>{submit=fn}
 editJob(-1,true)
-const d={group:'Plan mensual',task:'Evaluación técnica',owner:'Equipo ESG',start:today(),due:addDays(today(),10),note:'Inicio',state:'Abierta',progress:0,target:'Acta emitida'}
+const d={group:'Plan mensual',task:'Evaluación técnica',owner:'Equipo ESG',start:nextMonday(today()),due:addDays(nextMonday(today()),6),note:'Inicio',state:'Abierta',progress:0,target:'Acta emitida'}
 assert(submit({...d,due:addDays(today(),-1)}))
 assert(submit({...d,state:'Cerrada'}))
+assert(submit({...d,group:draft[0].group}))
 assert(!submit({...d}))
 editJob(jobs().length-1)
 submit({...d,progress:40,note:'Visita realizada'})
