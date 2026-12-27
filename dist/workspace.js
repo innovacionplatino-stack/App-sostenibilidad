@@ -11,7 +11,7 @@ const names=['Panel ejecutivo','Indicadores','Huella de carbono','Registros','Cu
 const hints=[
  'Revisa los avances de la empresa y abre un indicador para conocer sus mediciones.',
  'Define qué quieres medir, en qué unidad y cuál es la meta.',
- 'Elige una actividad y registra cuánto consumiste.',
+ 'Revisa las emisiones del período y sus principales fuentes.',
  'Ingresa mediciones o importa varias filas desde un archivo CSV.',
  'Elige qué evaluar y responde una pregunta a la vez.',
  'Elige contrato y período arriba. Descarga los datos o guarda el informe en PDF.',
@@ -63,7 +63,7 @@ function draw(){
  $('side').innerHTML=sidebar()
  let years=[...new Set([year,year-1,...(a?.rows||[]).map(x=>+x.date.slice(0,4)),+period.slice(0,4)])].sort((x,y)=>y-x)
  $('bar').innerHTML=`<div class="row">${btn('',"document.body.classList.toggle('open')",'menu','mob')}${icon('factory')}${a?`<select aria-label="Empresa" class="org" onchange="openOrg(+this.value,page)">${opts(data.orgs.map((x,i)=>[i,x.name]),data.orgs.indexOf(a))}</select>${a.demo?pill('Demo','warn'):''}`:'Sin empresa activa'}</div>${[0,1,2,3,5].includes(page)?`<div class="row"><select aria-label="Contrato" onchange="changeSite(this.value)">${opts([['','Todos los contratos'],...a.sites],site)}</select><select aria-label="Período" onchange="period=this.value;render()">${opts(years.flatMap(y=>[[y,'Año '+y],...months.map((x,i)=>[y+'-'+String(i+1).padStart(2,'0'),x+' '+y])]),period)}</select></div>`:btn('Cómo usar ESG 4000','guide()','circle-check','ghost')}`
- let actions=[['Nuevo registro','record()'],['Crear indicador','indicator()'],['Registrar actividad','record(null,true)'],['Nuevo registro','record()'],['Exportar','diagnosticCSV()','download'],['Descargar PDF completo','fullPDF()','download'],null,['Iniciar diagnóstico','go(4);resetFilters()','list-checks'],['Descargar PDF completo','fullPDF()','download'],['Nueva acción','editJob()','plus'],null,['Nueva empresa','company()'],remote?['Crear usuario','addReader()','users']:null,null]
+ let actions=[['Nuevo registro','record()'],['Crear indicador','indicator()'],null,['Nuevo registro','record()'],['Exportar','diagnosticCSV()','download'],['Descargar PDF completo','fullPDF()','download'],null,['Iniciar diagnóstico','go(4);resetFilters()','list-checks'],['Descargar PDF completo','fullPDF()','download'],['Nueva acción','editJob()','plus'],null,['Nueva empresa','company()'],remote?['Crear usuario','addReader()','users']:null,null]
  let item=actions[page]
  if(page===7)item=['Descargar PDF completo','fullPDF()','download']
  $('screen').innerHTML=`<div class="printonly">ESG 4000 · ${esc(a?.name)} · ${esc(site||'Todos los contratos')} · ${period}</div>${tabs()}<div class="line title"><div><h1>${names[page]}</h1><p>${hints[page]}</p></div>${item?btn(item[0],item[1],item[2]||'plus','primary'):''}</div>`+([4,7,8,9].includes(page)?contextBar():``)+[executive,indicators,footprint,records,diagnosis,report,account,normPage,results,actionPage,home,companies,users,trashPage][page]()

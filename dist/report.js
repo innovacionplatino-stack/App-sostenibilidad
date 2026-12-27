@@ -114,16 +114,28 @@ function fullPDF(brief=false){
  para('Los resultados operativos se comparan con las metas del período. Un valor sin medición queda fuera del cálculo de cumplimiento.')
  tablePDF(['Indicador','Resultado','Meta','Estado'],[185,86,108,136],a.metrics.map(m=>[m.name+' · '+m.dim,value(m)==null?'Sin datos':num(value(m))+' '+m.unit,(m.dir==='≤'?'Máx. ':'Mín. ')+num(m.goal)+' '+m.unit,value(m)==null?'Sin medición':targetText(m)]))
  title('Huella de carbono')
- if(carbonGoalText())para(carbonGoalText())
+ const insight=carbonDiagnostic(r)
+ para('Diagnóstico · '+insight.reading,10,ink,true)
+ para('Acción recomendada · '+insight.action)
+ para(carbonStatus(total,r.length).label+' · '+(carbonGoalText()||carbonStatus(total,r.length).note))
  para((r.length?'Emisiones registradas: '+num(total)+' tCO2e. ':'')+carbonRead())
- for(const [i,n] of ['Fuentes directas','Energía comprada','Otras fuentes indirectas'].entries()){
- let rr=r.filter(x=>x.scope===i+1),v=sum(rr,co2)
- room(47);textAt(40,y,'Alcance '+(i+1)+'   /   '+n,10,true)
- right(555,y,rr.length?num(v)+' tCO2e'+(total?'   ·   '+num(+(100*v/total).toFixed(1))+' %':''):'Sin registros',10,true,rr.length?green:grey)
- rect(40,y+9,515,8,light);if(total)rect(40,y+9,515*v/total,8,i===1?green:'0.21 0.48 0.63')
- y+=41
+ tablePDF(['Fuente','Alcance','Toneladas CO2e','Del total'],[246,62,113,94],[
+ ...insight.parts.slice().sort((a,b)=>b.amount-a.amount).map(p=>[p.items.length===1?p.items[0].name:scopeTitles[p.n],String(p.n),p.items.length?num(p.amount):'Sin registros',p.items.length?p.label:'-']),
+ ['Total registrado','',r.length?num(total):'-',total?'100 %':'-']])
+ para('Los porcentajes muestran la participación de cada fuente en el total registrado. Un alcance sin registros no equivale a cero emisiones.',9)
+ const series=carbonMonths(),peak=Math.max(...series.map(x=>x.value||0))
+ if(peak){
+ room(205);title('Evolución mensual · '+period.slice(0,4))
+ para('Emisiones en tCO2e. Un guion indica un mes sin registros.',9)
+ series.forEach(({name,value},i)=>{
+ const x=40+i*43,h=85*value/peak
+ rect(x+6,y+5,27,85,soft)
+ if(value)rect(x+6,y+90-h,27,h,green)
+ fit(x,y+105,name,39,9,true,ink)
+ fit(x,y+119,value==null?'-':num(value),39,8,false,grey)
+ })
+ y+=143
  }
- para('La distribución solo considera las actividades registradas. Un alcance sin registros no equivale a cero emisiones.',9)
  if(!brief&&r.length){
  title('Actividades y factores de emisión')
  tablePDF(['Fecha','Contrato y actividad','Consumo','Factor (kg/unidad)','tCO2e'],[73,145,95,130,72],r.map(x=>[date(x.date),x.site+' · '+(x.subcategory?x.category+' / ':'')+x.name+' · '+x.ref,num(x.value)+' '+x.unit,num(x.factor)+' · '+x.source,num(co2(x))]),8.5)

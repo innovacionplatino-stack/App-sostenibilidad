@@ -53,8 +53,7 @@ button[aria-pressed=true]{border-color:#008064;background:#e3f7ee;color:#005641;
 .ccTools{margin:14px 0}.ccSummary{display:grid;grid-template-columns:minmax(210px,1fr) 2fr;gap:24px;align-items:stretch}
 .ccTotal{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(150deg,#103937,#006454);border-radius:14px;color:white;padding:24px;overflow-wrap:anywhere}
 .ccTotal small,.ccTotal p{color:#cff0e5}.ccTotal strong{font-size:clamp(24px,2.5vw,42px);margin:10px 0 0}
-.ccOrigin{display:block;text-align:left;width:100%;border:none;border-bottom:1px solid var(--line);padding:14px 4px;white-space:normal;border-radius:0}
-.ccOrigin small,.ccItem small,.ccToggle small,#activities td small{display:block;font-weight:400;color:#496569;margin-top:3px}
+.ccItem small,.ccToggle small,#activities td small{display:block;font-weight:400;color:#496569;margin-top:3px}
 .ccDetails{margin:14px 0 2px;border-top:1px solid var(--line);padding-top:12px}
 .ccDetails summary{cursor:pointer;font-weight:600;color:#006a57;margin-bottom:10px}
 .ccItem,.ccToggle{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
@@ -62,3 +61,22 @@ button[aria-pressed=true]{border-color:#008064;background:#e3f7ee;color:#005641;
 .ccCalc{background:#e9f6ef;border-radius:10px;padding:14px;color:#015845;overflow-wrap:anywhere}
 .ccBar{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 120px;align-items:center;gap:14px;font-size:13px;overflow-wrap:anywhere}.ccBar>span:last-child{text-align:right}
 @media(max-width:850px){.ccSummary{grid-template-columns:1fr;gap:15px}.ccTools button{padding:8px}.ccBar{grid-template-columns:1fr 1fr 90px;gap:6px}.ccChild{margin-left:10px}.ccItem button{padding:6px}}
+
+.carbonLimit{margin-top:20px;border-top:1px solid #ffffff45;padding-top:15px}
+.carbonLimit p,.carbonAdvice p{margin:5px 0 0;line-height:1.55}
+.carbonAdvice{display:grid;grid-template-columns:1fr 1fr;gap:20px;overflow-wrap:anywhere}
+.carbonAdvice h3{font-size:15px;color:#075c4a;margin:0}
+.carbonAdvice>div+div{padding-left:20px;border-left:1px solid var(--line)}
+.monthPlot{display:grid;grid-template-columns:repeat(12,minmax(70px,1fr));overflow-x:auto;gap:4px;padding-bottom:6px}
+.monthPlot button{display:flex;flex-direction:column;width:100%;gap:5px;font-size:12px;padding:6px 2px;border:1px solid transparent;white-space:normal;overflow-wrap:anywhere;justify-content:flex-end}
+.monthPlot button:disabled{color:#5e7474;background:none;opacity:1;cursor:default}
+.monthPlot .monthWell{width:64%;height:112px;background:#f0f6f5;display:flex;align-items:end;border-bottom:1px solid #adc9c4}
+.monthWell i{width:100%;border-radius:4px 4px 0 0;background:#008366}
+.monthPlot button[aria-pressed=true]{border-color:#007c61}
+#activities{scroll-margin-top:90px}
+@media(max-width:850px){.carbonAdvice{grid-template-columns:1fr;gap:12px}.carbonAdvice>div+div{padding:12px 0 0;border-left:0;border-top:1px solid var(--line)}.monthPlot{grid-template-columns:repeat(12,66px)}#activities>.line>.row{width:100%}}
+.ccLedger{min-width:0}.ccSumRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(94px,25%) minmax(70px,17%);gap:8px;align-items:center;width:100%;padding:12px 9px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+.ccSumRow>:first-child{text-align:left}.ccSumRow small{display:block;margin-top:3px;color:#536b6a;font-weight:400}.ccSumRow>span:last-child{font-weight:400;color:#47615f}
+.ccSumTitle{font-size:12px;color:#4b6663}.ccSumTotal{background:#e6f6ef;color:#055849;border-bottom:0}
+.ccLedger p{margin:8px 0 0}.ccLedger p button{margin-left:auto}
+@media(max-width:600px){.ccSumRow{font-size:12px;padding:10px 2px;gap:5px;grid-template-columns:minmax(0,1fr) 74px 56px}.ccSumTitle{font-size:11px}.ccSumRow small{font-size:11px}}
