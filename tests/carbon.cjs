@@ -1,0 +1,51 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict')
+const dom={},document={addEventListener(){},getElementById:id=>dom[id]??={}}
+const code=['icons','method','console','workspace','carbon','progress','report','app'].map(f=>fs.readFileSync('dist/'+f+'.js','utf8')).join('\n').split('start().catch')[0]
+vm.runInNewContext('const bank=[];\n'+code+`
+data=seed();a=data.orgs[0];page=2;site=a.sites[0]
+let submit,body
+form=(title,html,fn)=>{submit=fn;body=html}
+save=()=>{}
+showPanel=(title,html)=>body=html
+const original=JSON.stringify(a.rows)
+categoryForm()
+submit({scope:'2',name:'Red eléctrica',unit:'kWh',factor:'0.2',source:'Prueba 2026'})
+const parent=a.carbonCatalog.length-1
+categoryForm(-1,parent)
+submit({name:'Oficina',unit:'kWh',factor:'0.2',source:'Prueba 2026'})
+const index=parent+1,pick=a.carbonCatalog[index].id
+assert.equal(a.carbonCatalog[index].scope,2)
+assert.equal(catLabel(a.carbonCatalog[index]),'Red eléctrica / Oficina')
+const f={elements:{pick:{value:pick},factor:{value:'0.2'},unit:{value:'kWh'},namedItem:()=>({value:'100'})}}
+dom.modal={querySelector:()=>f};dom.carbonInputs={closest:()=>f,querySelectorAll:()=>[]}
+record(null,true)
+assert(dom.calc.textContent.includes('0,02'))
+assert(!submit({pick,unit:'kWh',factor:'0.2',source:'Prueba 2026',date:period+'-12-15',ref:'Factura',site,value:'100'}))
+const r=a.rows.at(-1)
+assert.equal(co2(r),0.02)
+assert.equal(r.category,'Red eléctrica')
+assert.equal(r.subcategory,'Oficina')
+categoryForm(index)
+submit({name:'Oficina nueva',unit:'kWh',factor:'0.8',source:'Prueba 2027'})
+assert.equal(r.factor,0.2)
+assert.equal(r.name,'Oficina')
+a.hiddenCarbon=[2]
+assert(footprint().includes('Desactivado'))
+assert.equal(carbon().includes(r),true)
+f.elements.pick.value=''
+record(null,true)
+assert(!body.includes('Oficina nueva'))
+removeCategory(index);removeCategory(parent)
+assert.equal(r.factor,0.2)
+assert.equal(JSON.stringify(a.rows.slice(0,-1)),original)
+carbonGoal()
+assert(submit({base:'100',reduction:'110',baseline:'2024',amount:''}))
+submit({base:'100',reduction:'10',baseline:'2024',amount:'20',kind:'trabajador'})
+assert(carbonGoalText().includes('90 tCO₂e'))
+assert(carbonGoalText().includes('trabajador'))
+site=''
+assert.equal(carbonGoalText(),'')
+carbonConfig();assert(body.includes('Nueva categoría'))
+carbonAnalysis();assert(body.includes('Por año'))
+console.log('OK · catálogo, cálculo, historial, metas y comparaciones')
+`,{dom,assert,console,crypto,window:{},document,confirm:()=>true})

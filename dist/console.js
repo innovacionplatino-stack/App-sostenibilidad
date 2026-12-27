@@ -154,6 +154,7 @@ function checkCSV(text){
   const r={id:uid(),date,site,ref,value:decimal(qty)}
   if(scope){
    if(!/^[123]$/.test(scope)||!source||r.value<0||!(decimal(factor)>=0)||!Number.isFinite(r.value*decimal(factor)))return fail('Revisa alcance, factor, cantidad y fuente.')
+   if(!scopeOn(+scope))return fail('Alcance desactivado. Actívalo en Huella de carbono antes de importar.')
    Object.assign(r,{name,unit,scope:+scope,factor:decimal(factor),source})
   }else{
    const m=a.metrics.find(m=>m.name===name&&m.unit===unit)

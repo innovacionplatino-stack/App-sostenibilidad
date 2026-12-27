@@ -11,7 +11,7 @@ const names=['Panel ejecutivo','Indicadores','Huella de carbono','Registros','Cu
 const hints=[
  'Revisa los avances de la empresa y abre un indicador para conocer sus mediciones.',
  'Define qué quieres medir, en qué unidad y cuál es la meta.',
- 'Registra una actividad, su consumo y su factor para calcular las emisiones.',
+ 'Elige una actividad y registra cuánto consumiste.',
  'Ingresa mediciones o importa varias filas desde un archivo CSV.',
  'Elige qué evaluar y responde una pregunta a la vez.',
  'Elige contrato y período arriba. Descarga los datos o guarda el informe en PDF.',
@@ -63,7 +63,7 @@ function draw(){
  $('side').innerHTML=sidebar()
  let years=[...new Set([year,year-1,...(a?.rows||[]).map(x=>+x.date.slice(0,4)),+period.slice(0,4)])].sort((x,y)=>y-x)
  $('bar').innerHTML=`<div class="row">${btn('',"document.body.classList.toggle('open')",'menu','mob')}${icon('factory')}${a?`<select aria-label="Empresa" class="org" onchange="openOrg(+this.value,page)">${opts(data.orgs.map((x,i)=>[i,x.name]),data.orgs.indexOf(a))}</select>${a.demo?pill('Demo','warn'):''}`:'Sin empresa activa'}</div>${[0,1,2,3,5].includes(page)?`<div class="row"><select aria-label="Contrato" onchange="changeSite(this.value)">${opts([['','Todos los contratos'],...a.sites],site)}</select><select aria-label="Período" onchange="period=this.value;render()">${opts(years.flatMap(y=>[[y,'Año '+y],...months.map((x,i)=>[y+'-'+String(i+1).padStart(2,'0'),x+' '+y])]),period)}</select></div>`:btn('Cómo usar ESG 4000','guide()','circle-check','ghost')}`
- let actions=[['Nuevo registro','record()'],['Crear indicador','indicator()'],['Registrar emisión','record(null,true)'],['Nuevo registro','record()'],['Exportar','diagnosticCSV()','download'],['Descargar PDF completo','fullPDF()','download'],null,['Iniciar diagnóstico','go(4);resetFilters()','list-checks'],['Descargar PDF completo','fullPDF()','download'],['Nueva acción','editJob()','plus'],null,['Nueva empresa','company()'],remote?['Crear usuario','addReader()','users']:null,null]
+ let actions=[['Nuevo registro','record()'],['Crear indicador','indicator()'],['Registrar actividad','record(null,true)'],['Nuevo registro','record()'],['Exportar','diagnosticCSV()','download'],['Descargar PDF completo','fullPDF()','download'],null,['Iniciar diagnóstico','go(4);resetFilters()','list-checks'],['Descargar PDF completo','fullPDF()','download'],['Nueva acción','editJob()','plus'],null,['Nueva empresa','company()'],remote?['Crear usuario','addReader()','users']:null,null]
  let item=actions[page]
  if(page===7)item=['Descargar PDF completo','fullPDF()','download']
  $('screen').innerHTML=`<div class="printonly">ESG 4000 · ${esc(a?.name)} · ${esc(site||'Todos los contratos')} · ${period}</div>${tabs()}<div class="line title"><div><h1>${names[page]}</h1><p>${hints[page]}</p></div>${item?btn(item[0],item[1],item[2]||'plus','primary'):''}</div>`+([4,7,8,9].includes(page)?contextBar():``)+[executive,indicators,footprint,records,diagnosis,report,account,normPage,results,actionPage,home,companies,users,trashPage][page]()
@@ -269,17 +269,6 @@ function indicators(){
  <small>Responsable · ${esc(m.owner||'Sin asignar')}</small><div class="row">${btn('Medir','record(null,false,'+i+')','plus','primary')}${btn('Ver detalle','detail('+i+')')}${btn('','indicator('+i+')','pencil','ghost')}${btn('','dropMetric('+i+')','trash','ghost danger')}</div></section>`
  }).join('')||'<p>No hay indicadores con estos filtros.</p>'}</div>`
 }
-function footprint(){
- const titles=['Emisiones totales','1 · Emisiones directas','2 · Energía comprada','3 · Otras indirectas']
- const defs=['Suma de los tres alcances, antes de descontar compensaciones.','Fuentes propias o bajo control de la empresa, como diésel en maquinaria propia.','Emisiones al producir la electricidad, el calor o el vapor que compras.','Otras actividades de la cadena de valor, como transporte contratado o viajes de negocios.']
- const rr=carbon().filter(r=>!scopeView||r.scope===scopeView)
- return `<div class="grid">${titles.map((t,i)=>{
- const r=carbon().filter(x=>!i||x.scope===i)
- return `<button class="emCard" aria-pressed="${scopeView===i}" onclick="scopeView=${i};render();document.getElementById('activities').scrollIntoView({block:'center'})"><b>${i?'Alcance '+t:t}</b><span class="reading">${r.length?num(+sum(r,co2).toFixed(3)):'—'} <small>tCO₂e</small></span><small>${defs[i]}</small><span>Ver ${r.length} actividades ↓</span></button>`
- }).join('')}</div><p>${carbonRead()} Una tCO₂e equivale a una tonelada de dióxido de carbono equivalente. Selecciona una tarjeta para filtrar las actividades de abajo.</p>${charts()}<section class="panel" id="activities"><div class="line"><h2>Actividades · ${scopeView?'Alcance '+scopeView:'Todos los alcances'}</h2>${btn('Volver a los alcances','scrollTo(0,0)','','ghost')}</div><p>Cantidad × factor en kgCO₂e por unidad ÷ 1.000 = toneladas de CO₂ equivalente. ${a.demo?'Factores ilustrativos.':''}</p>${recordsTable(rr,true)}</section>`
-}
-
-
 function clearQuiz(){
  const t=assessment()
  if(!confirm('¿Eliminar la evaluación activa de '+a.name+' · '+scopeName()+'? Se retirarán las respuestas, referencias y acciones de todos sus sectores. Se conservan las mediciones y los cortes históricos.'))return

@@ -95,16 +95,16 @@ function indicator(i){
 function record(i=null,c=false,pre=null){
  if(!a.sites.length)return contract()
  let r=a.rows[i]||{}
- if(r.scope)c=true
- if(!c&&!a.metrics.length)return indicator()
+ if(c||r.scope)return carbonEntry(i)
+ if(!a.metrics.length)return indicator()
  const date=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})
  let def=date.startsWith(period)?date:period+(period.length===4?'-01':'')+'-01'
- form(c?'Actividad de carbono':'Medición de indicador',(!r.id?`<div class="row wide">${btn('Indicador','record()','activity',c?'':'primary')}${btn('Carbono','record(null,true)','cloud',c?'primary':'')}</div>`:'')+field('Fecha','date',r.date||def,'date',false,'min="1900-01-01" max="2200-12-31"')+field('Contrato','site',r.site||site,a.sites)+(c?field('Actividad','name',r.name,'text',false,'placeholder="Ej. Diésel"')+field('Alcance','scope',r.scope,[[1,'1 · Directas'],[2,'2 · Energía'],[3,'3 · Otras indirectas']])+field('Unidad','unit',r.unit,'text',false,'placeholder="L, kWh, km…"')+field('Cantidad','value',r.value,'number',false,'min="0"')+field('Factor (kgCO₂e/unidad)','factor',r.factor,'number',false,'min="0"')+field('Fuente y año del factor','source',r.source)+`<strong class="wide" id="calc"></strong>`:field('Indicador','metric',r.metric||a.metrics[pre]?.id,a.metrics.map(m=>[m.id,m.name+' ('+m.unit+')']),true)+field('Valor','value',r.value,'number',true))+field('Documento de referencia o folio','ref',r.ref,'text',true),d=>{
- d.id=r.id||uid();d.value=+d.value;if(c){d.scope=+d.scope;d.factor=+d.factor;if(!Number.isFinite(co2(d)))return 'Revisa el factor y la cantidad.'}
+ form('Medición de indicador',(!r.id?'<div class="row wide"><button type="button" onclick="record(null,true)">Registrar emisión</button></div>':'')+field('Fecha','date',r.date||def,'date',false,'min="1900-01-01" max="2200-12-31"')+field('Contrato','site',r.site||site,a.sites)+field('Indicador','metric',r.metric||a.metrics[pre]?.id,a.metrics.map(m=>[m.id,m.name+' ('+m.unit+')']),true)+field('Valor','value',r.value,'number',true)+field('Documento de referencia o folio','ref',r.ref,'text',true),d=>{
+ d.id=r.id||uid();d.value=+d.value;
  if(a.rows.some(x=>x!==r&&x.date===d.date&&x.ref===d.ref&&x.site===d.site&&x.metric===d.metric&&x.name===d.name))return 'Ya existe un registro con este concepto, fecha, contrato y folio.'
  if(r.id)a.rows[i]=d;else a.rows.push(d);if(!d.date.startsWith(period))period=d.date.slice(0,4);if(site)site=d.site;search='';save('Registro guardado')
  })
- if(c){let f=$('modal').querySelector('form');f.oninput=()=>$('calc').textContent=num(+f.elements.value.value*+f.factor.value/1000)+' tCO₂e';f.oninput()}
+
 }
 function company(){form('Nueva empresa',field('Razón social','name','','text',true)+field('Primer contrato o instalación','site','General','text',true),d=>{
  if(data.orgs.some(x=>x.name.toLowerCase()===d.name.toLowerCase()))return 'Esta empresa ya existe.'
@@ -148,7 +148,7 @@ function download(name,text,type='text/csv;charset=utf-8'){
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }
 function csv(name,rows){download(name+'.csv','\uFEFF'+rows.map(r=>r.map(v=>'"'+(typeof v==='number'?String(v).replace('.',','):String(v??'').replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""'))+'"').join(';')).join('\r\n'))}
-function exportRows(){csv('Registros-'+period,[['Empresa','Norma','Componente','Contrato','Fecha','Concepto','Cantidad','Unidad','Alcance','Factor kgCO2e/unidad','Fuente','tCO2e','Referencia'],...rows().map(r=>[a.name,normName,r.scope?'C41':componentOf(metric(r.metric)),r.site,r.date,r.name||metric(r.metric).name,r.value,r.unit||metric(r.metric).unit,r.scope,r.factor,r.source,r.scope?co2(r):'',r.ref])])}
+function exportRows(){csv('Registros-'+period,[['Empresa','Norma','Componente','Contrato','Fecha','Concepto','Cantidad','Unidad','Alcance','Factor kgCO2e/unidad','Fuente','tCO2e','Referencia','Categoría','Subcategoría'],...rows().map(r=>[a.name,normName,r.scope?'C41':componentOf(metric(r.metric)),r.site,r.date,r.name||metric(r.metric).name,r.value,r.unit||metric(r.metric).unit,r.scope,r.factor,r.source,r.scope?co2(r):'',r.ref,r.category,r.subcategory])])}
 function exportMetrics(){csv('Resultados-'+period,[['Empresa','Norma','Código','Componente','Contrato','Período','Indicador','Dimensión','Agregación','Resultado','Unidad','Criterio','Meta','Responsable'],...a.metrics.map(m=>[a.name,normName,componentOf(m),componentName(componentOf(m)),site||'Todos',period,m.name,m.dim,m.agg,value(m),m.unit,m.dir,m.goal,m.owner])])}
 function report(){return `<section class="panel"><h2>${esc(a.name)} · ${esc(site||'Todos los contratos')} · ${period}</h2><p>${a.demo?'Datos simulados. ':''}Informe interno sin verificación externa. El PDF reúne el diagnóstico actual, las mediciones del período, el plan, la carta Gantt y la norma con sus criterios. Los archivos CSV incluyen el detalle para Excel.</p><div class="row">${btn('Resumen PDF','fullPDF(true)','download')+btn('Indicadores CSV','exportMetrics()','download')}${btn('Registros CSV','exportRows()','download')}${btn('Evaluación CSV','exportEvaluation()','download')+btn('Plan CSV','planCSV()','download')}</div></section>`+dashboard()+scorePanel(evaluate(assessment()))+table('Alcance|Actividades|Emisiones (tCO₂e)',[1,2,3].map(i=>{let x=carbon().filter(r=>r.scope===i);return `<tr><td>${i}</td><td>${x.length}</td><td>${x.length?num(sum(x,co2)):'Sin datos'}</td></tr>`}))}
 function backup(){download('ESG4000-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data),'application/json')}

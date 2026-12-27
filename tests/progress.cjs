@@ -4,7 +4,7 @@ const document={addEventListener(){},getElementById:k=>dom[k]??={},createElement
  getContext:()=>({measureText:s=>({width:s.length*6.4})}),
  querySelectorAll(){return Array.from(this.innerHTML.matchAll(/<(h3|p)>(.*?)<\//g),m=>({tagName:m[1].toUpperCase(),textContent:m[2]}))}
 })}
-const src=['icons','banco','method','console','workspace','progress','report','app'].map(f=>f==='banco'&&!fs.existsSync('dist/banco.js')?"const bank=[['P013','C1','Ejemplo','Sí / No','General','Agua']]":fs.readFileSync('dist/'+f+'.js','utf8')).join('\n').split('start().catch')[0]
+const src=['icons','banco','method','console','workspace','carbon','progress','report','app'].map(f=>f==='banco'&&!fs.existsSync('dist/banco.js')?"const bank=[['P013','C1','Ejemplo','Sí / No','General','Agua']]":fs.readFileSync('dist/'+f+'.js','utf8')).join('\n').split('start().catch')[0]
 vm.runInNewContext(src+`
 data=seed();a=data.orgs[0]
 save=()=>{}

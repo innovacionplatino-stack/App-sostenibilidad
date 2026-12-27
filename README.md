@@ -39,3 +39,10 @@ La propuesta prioriza hasta seis hallazgos del perfil activo y tres indicadores 
 Informes permite descargar el resumen PDF o el informe completo con criterios del perfil, anexo de los demás sectores, referencias, cronograma e historial. El PDF se genera en el navegador, con texto en alfabeto latino y sin adjuntos. Revisar la confidencialidad de las referencias antes de compartirlo.
 
 Ejecutar node tests/progress.cjs para probar la generación de vistas, los planes y el PDF con datos ficticios.
+
+## Huella de carbono
+En Datos y metas → Huella de carbono, Registrar actividad propone el alcance al seleccionar la categoría. El primer registro permite guardar unidad, factor en kg CO₂e por unidad y fuente. No se asignan factores reales por defecto. Las ediciones del catálogo no recalculan registros anteriores.
+
+Configurar administra categorías y subcategorías de la empresa, y permite desactivar alcances para altas manuales e importación CSV. Los registros históricos siempre forman parte del total. Las metas e intensidades se guardan por empresa o contrato y por período. Comparar muestra valores absolutos, sin normalizar la cobertura de los registros de cada organización.
+
+Ejecutar node tests/carbon.cjs para verificar cálculos y conservación de los datos históricos.

@@ -49,3 +49,16 @@ button[aria-pressed=true]{border-color:#008064;background:#e3f7ee;color:#005641;
 .weekHead>div{background:#eef7f4;border-left:1px solid #fff;padding:9px 0}.weekHead small{font-size:12px}
 .schedule .lane{background:linear-gradient(to right,#d2e0e1 1px,#f3f7f8 1px);background-size:calc(100% / var(--weeks)) 100%;height:25px}
 @media(max-width:600px){.schedule .gRow{grid-template-columns:142px 1fr;font-size:12px}}
+
+.ccTools{margin:14px 0}.ccSummary{display:grid;grid-template-columns:minmax(210px,1fr) 2fr;gap:24px;align-items:stretch}
+.ccTotal{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(150deg,#103937,#006454);border-radius:14px;color:white;padding:24px;overflow-wrap:anywhere}
+.ccTotal small,.ccTotal p{color:#cff0e5}.ccTotal strong{font-size:clamp(24px,2.5vw,42px);margin:10px 0 0}
+.ccOrigin{display:block;text-align:left;width:100%;border:none;border-bottom:1px solid var(--line);padding:14px 4px;white-space:normal;border-radius:0}
+.ccOrigin small,.ccItem small,.ccToggle small,#activities td small{display:block;font-weight:400;color:#496569;margin-top:3px}
+.ccDetails{margin:14px 0 2px;border-top:1px solid var(--line);padding-top:12px}
+.ccDetails summary{cursor:pointer;font-weight:600;color:#006a57;margin-bottom:10px}
+.ccItem,.ccToggle{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.ccItem{justify-content:space-between;flex-wrap:wrap}.ccChild{margin-left:24px}.ccToggle input{width:18px;height:18px;accent-color:#006a57;flex:none}
+.ccCalc{background:#e9f6ef;border-radius:10px;padding:14px;color:#015845;overflow-wrap:anywhere}
+.ccBar{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 120px;align-items:center;gap:14px;font-size:13px;overflow-wrap:anywhere}.ccBar>span:last-child{text-align:right}
+@media(max-width:850px){.ccSummary{grid-template-columns:1fr;gap:15px}.ccTools button{padding:8px}.ccBar{grid-template-columns:1fr 1fr 90px;gap:6px}.ccChild{margin-left:10px}.ccItem button{padding:6px}}

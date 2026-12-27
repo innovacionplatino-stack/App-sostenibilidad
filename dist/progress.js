@@ -54,7 +54,7 @@ function meter(m){
 }
 function carbonRead(){
  const r=carbon(),old=atPeriod(prior(period)).filter(x=>x.scope),v=sum(r,co2),w=sum(old,co2)
- return !r.length?'Sin emisiones registradas. La ausencia de datos no equivale a cero.':!w?'Sin base de comparación. No hay una meta de emisiones configurada.':(v===w?'Sin cambio':(v>w?'Subieron ':'Bajaron ')+num(Math.abs(v-w)*100/w)+' %')+' respecto de '+prior(period)+'. Verifica que se informaron las mismas fuentes y un volumen de actividad comparable.'
+ return !r.length?'Sin emisiones registradas. La ausencia de datos no equivale a cero.':!w?'No hay datos comparables del período anterior.':(v===w?'Sin cambio':(v>w?'Subieron ':'Bajaron ')+num(Math.abs(v-w)*100/w)+' %')+' respecto de '+prior(period)+'. Verifica que se informaron las mismas fuentes y un volumen de actividad comparable.'
 }
 function operating(){
  return `<section class="panel"><div class="line"><h2>Resultados operativos · ${esc(period)}</h2>${page===5?'':btn('Cambiar período','go(5)','','ghost')}</div><p>La línea vertical marca la meta. Las mediciones del período se analizan aparte del cuestionario.</p>${a.metrics.map((m,i)=>`<button class="axisRow" onclick="detail(${i})"><span><b>${esc(m.name)}</b><small>${esc(meaning(m))}</small></span><span>${esc(m.agg)} · ${num(value(m))} ${esc(m.unit)}${meter(m)}</span><b>${esc(targetText(m))}</b></button>`).join('')}<h3>Huella de carbono · ${carbon().length?num(sum(carbon(),co2)):'—'} tCO₂e</h3><p>${carbonRead()}</p></section>`

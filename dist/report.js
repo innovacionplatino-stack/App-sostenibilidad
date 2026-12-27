@@ -114,6 +114,7 @@ function fullPDF(brief=false){
  para('Los resultados operativos se comparan con las metas del período. Un valor sin medición queda fuera del cálculo de cumplimiento.')
  tablePDF(['Indicador','Resultado','Meta','Estado'],[185,86,108,136],a.metrics.map(m=>[m.name+' · '+m.dim,value(m)==null?'Sin datos':num(value(m))+' '+m.unit,(m.dir==='≤'?'Máx. ':'Mín. ')+num(m.goal)+' '+m.unit,value(m)==null?'Sin medición':targetText(m)]))
  title('Huella de carbono')
+ if(carbonGoalText())para(carbonGoalText())
  para((r.length?'Emisiones registradas: '+num(total)+' tCO2e. ':'')+carbonRead())
  for(const [i,n] of ['Fuentes directas','Energía comprada','Otras fuentes indirectas'].entries()){
  let rr=r.filter(x=>x.scope===i+1),v=sum(rr,co2)
@@ -125,7 +126,7 @@ function fullPDF(brief=false){
  para('La distribución solo considera las actividades registradas. Un alcance sin registros no equivale a cero emisiones.',9)
  if(!brief&&r.length){
  title('Actividades y factores de emisión')
- tablePDF(['Fecha','Contrato y actividad','Consumo','Factor (kg/unidad)','tCO2e'],[73,145,95,130,72],r.map(x=>[date(x.date),x.site+' · '+x.name+' · '+x.ref,num(x.value)+' '+x.unit,num(x.factor)+' · '+x.source,num(co2(x))]),8.5)
+ tablePDF(['Fecha','Contrato y actividad','Consumo','Factor (kg/unidad)','tCO2e'],[73,145,95,130,72],r.map(x=>[date(x.date),x.site+' · '+(x.subcategory?x.category+' / ':'')+x.name+' · '+x.ref,num(x.value)+' '+x.unit,num(x.factor)+' · '+x.source,num(co2(x))]),8.5)
  para('Cálculo en toneladas de CO2 equivalente: consumo por factor de emisión en kg de CO2 equivalente por unidad, dividido por 1.000.',9)
  }
 
