@@ -1,0 +1,122 @@
+<style>
+.welcomeGrid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin:0 0 24px;line-height:1.45}
+.welcomeGrid>div{border-radius:19px;position:relative;overflow:hidden;padding:22px;min-width:0}
+.greeting{background:linear-gradient(110deg,#0a3836,#006451);color:white}
+.greeting svg{position:absolute;right:0;bottom:0;width:65%;pointer-events:none;opacity:.36}
+.greeting>*:not(svg){position:relative;z-index:1}
+.greeting h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.8px;margin:9px 0;color:white;overflow-wrap:anywhere}
+.greeting p{color:#e3faf1;max-width:48ch;font-size:15px;margin:8px 0 16px}
+.greeting small{color:#a9f0d1;font-weight:600;letter-spacing:.3px}
+.greeting a,.greeting button,.weatherBox button,#journal button{font:600 14px "Segoe UI",Arial,sans-serif;min-height:34px;border:0;cursor:pointer;border-radius:10px;padding:9px 12px;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.greeting a,.greeting button{background:white;color:#10574a}.greeting .secondary{background:#ffffff1e;color:white;border:1px solid #ffffff55;margin-left:4px}
+.weatherBox{background:linear-gradient(148deg,#edf8ff,#fffaf0);border:1px solid #d5e4e7;color:#16394b}
+.weatherBox select{margin:0;min-height:35px;padding:4px 8px;width:auto;max-width:60%;background:#ffffffaa;font-size:14px;color:#184451}
+.weatherBox .skyRow,#journal .newsBar{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.weatherBox #forecast{margin:9px 0;font-size:14px;min-height:92px}.weatherBox .temp{font-size:34px;letter-spacing:-1.3px;line-height:1.2}
+.weatherBox .skyDetail{display:flex;align-items:center;gap:12px;margin:8px 0}.weatherBox small,.weatherBox a{font-size:12px;color:#446275}
+.weatherBox button,#journal button{color:#096152;background:#ffffffbb;border:1px solid #cde0df}
+#journal{margin:24px 0;background:white;border:1px solid #dbe6e2;border-radius:16px;padding:20px}
+#journal h2{font-size:19px;margin:0}#journal p{color:#516e69;margin:7px 0 12px}
+#journal .newsList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.newsList a{font-size:15px;text-decoration:none;color:#133e38;padding:14px;background:#f3f8f7;display:flex;flex-direction:column;gap:9px;border-radius:10px;overflow-wrap:anywhere}
+.newsList a:hover{background:#e4f3ee;text-decoration:underline}.newsList small{font-weight:400;color:#4d706a;font-size:12px}.newsList span{margin-top:auto;color:#006c58;font-size:13px}
+@media(max-width:720px){.welcomeGrid,#journal .newsList{grid-template-columns:1fr}.welcomeGrid>div{padding:16px}.welcomeGrid{gap:10px;margin:0 0 15px}.weatherBox #forecast{min-height:0}.greeting .secondary{margin:3px 0}}
+@media print{.welcomeGrid,#journal,#backHome{display:none}}
+</style>
+<template id="startTemplate">
+<div class="welcomeGrid">
+<div class="greeting">
+<svg viewBox="0 0 380 190" aria-hidden="true"><circle cx="315" cy="94" r="44" fill="#ffdb84"/><path d="M0 190L100 133L154 154L232 86L320 145L360 110L380 114V190" fill="#67b8aa"/><path d="M0 190L132 138L190 174L295 122L380 153V190" fill="#196f67"/><path d="M0 190Q144 137 220 165T380 138V190" fill="#042e31"/></svg>
+<small id="localDate"></small><h2 id="greet"></h2><p id="guideText"></p>
+<div><a id="quick" href="#reviews">Ver mi evaluación ↓</a> <button class="secondary" id="tipSwap">Idea del día ↻</button></div>
+</div>
+<div class="weatherBox"><div class="skyRow"><b>Tiempo local</b><select aria-label="Localidad del pronóstico" id="city"><option>Copiapó</option></select></div>
+<div id="forecast" aria-live="polite">Buscando el pronóstico…</div>
+<div class="skyRow"><small><a href="https://www.met.no/en" target="_blank" rel="noopener noreferrer">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Valores redondeados</small><button id="reloadSky" title="Actualizar pronóstico" aria-label="Actualizar pronóstico">↻</button></div></div>
+</div>
+<div id="journal"><div class="newsBar"><h2>Sostenibilidad al día</h2><button id="moreNews">Otras lecturas →</button></div><p id="newsSource">Información ambiental de Chile y el mundo.</p><div class="newsList" id="newsList"></div></div>
+</template>
+<script>
+;(()=>{
+ const get=id=>document.getElementById(id),main=document.querySelector('main')
+ main.prepend(get('startTemplate').content.cloneNode(true))
+ const journal=get('journal')
+ const tabs=get('tabs')
+ if(tabs)main.append(journal)
+ else main.insertBefore(journal,main.querySelector('footer'))
+ const tz='America/Santiago'
+ const format=(time,options)=>new Date(time).toLocaleString('es-CL',{timeZone:tz,...options})
+ const clock=t=>format(t,{hour:'2-digit',minute:'2-digit',hour12:false})
+ get('localDate').textContent=format(Date.now(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+ const ideas=['¿Qué consumo aumentó más este mes? Compara dos mediciones del mismo contrato y anota una causa posible.','Una buena evidencia permite repetir el cálculo. Comprueba que figure la fecha, la unidad y el origen del dato.','Elige una tarea del plan de mejora y acuerda con su responsable qué evidencia permitirá cerrarla.','Busca una práctica que funcionó bien en tu equipo. ¿En qué otro contrato se podría aplicar?']
+ let step=Number(format(Date.now(),{day:'numeric'}))%ideas.length
+ get('tipSwap').onclick=()=>{get('guideText').textContent=ideas[step++%ideas.length];get('tipSwap').textContent='Otra idea ↻'}
+ window.welcomeReady=d=>{
+ const p=d.me||d,isWork=!!d.me
+ get('greet').textContent='Hola, '+(p.person?.[0]?.trim().split(/\s+/)[0]||p.login||'equipo')
+ let next=get('quick'),message=''
+ if(isWork){
+ const waiting=d.items.filter(x=>x.status==='Pendiente'&&x.author!==p.uid).length
+ const drafts=d.items.filter(x=>x.status==='Borrador').length
+ const supervisor=p.role==='Supervisor'
+ next.href=supervisor&&waiting?'#tabs':'#launch'
+ next.textContent=supervisor&&waiting?'Revisar entregas ↓':'Elegir una tarea ↓'
+ message=supervisor?(waiting?'Tienes '+waiting+(waiting===1?' entrega por revisar.':' entregas por revisar.'):'Tu bandeja de revisión está al día.')+' Puedes registrar datos o proponer indicadores y metas.':(drafts?'Tienes '+drafts+(drafts===1?' borrador guardado.':' borradores guardados.'):'Cada medición ayuda a decidir dónde mejorar.')+' Elige una tarea, adjunta evidencia y envíala a revisión.'
+ }else{
+ const n=d.reviews.reduce((s,r)=>s+r.answered,0)
+ message='Consulta el avance de tu empresa y sus metas. '+(n?'Ya hay '+n+' respuestas entre las evaluaciones visibles. ':'')+'Puedes elegir un año y descargar el informe en PDF.'
+ }
+ get('guideText').textContent=message
+ }
+ if(typeof data!=='undefined'&&data)window.welcomeReady(data)
+ const library=[
+ {title:'Cómo calcula Chile el costo de postergar la adaptación climática',url:'https://mma.gob.cl/chile-actualiza-los-costos-de-la-inaccion-climatica-para-orientar-sus-decisiones-de-adaptacion/',source:'Ministerio del Medio Ambiente · 2 dic 2026'},
+ {title:'La capa de ozono muestra señales de recuperación',url:'https://wmo.int/es/media/press-release/gracias-la-ciencia-la-capa-de-ozono-se-esta-recuperando-segun-apunta-la-organizacion-meteorologica',source:'Organización Meteorológica Mundial · 2025'},
+ {title:'Explora los riesgos climáticos de tu comuna en el Atlas de Riesgos Climáticos',url:'https://arclim.mma.gob.cl/',source:'ARClim · Herramienta de consulta'}]
+ let list=library,start=0
+ function news(){
+ get('moreNews').hidden=list.length<=3
+ get('newsSource').textContent=list===library?'Lecturas recomendadas y herramientas de consulta.':'Noticias del Ministerio del Medio Ambiente y lecturas recomendadas.'
+ get('newsList').replaceChildren(...[0,1,2].map(i=>{
+ const x=list[(start+i)%list.length],link=document.createElement('a')
+ link.href=x.url;link.target='_blank';link.rel='noopener noreferrer'
+ const label=document.createElement('small'),title=document.createElement('b'),go=document.createElement('span')
+ label.textContent=x.source+(x.time?' · '+format(x.time,{day:'numeric',month:'short',year:'numeric'}):'')
+ title.textContent=x.title;go.textContent='Abrir fuente ↗';link.append(label,title,go);return link
+ }))
+ }
+ get('moreNews').onclick=()=>{start=(start+3)%list.length;news()}
+ news()
+ const city=get('city'),out=get('forecast')
+ let request=0
+ async function weather(){
+ const seq=++request
+ out.textContent='Buscando el pronóstico…'
+ try{
+ const res=await fetch('/local?city='+city.selectedIndex)
+ const x=await res.json()
+ if(seq!==request)return
+ if(!x||!Number.isFinite(x.temp))throw Error()
+ const sky=x.sky||'',cloud=/rain|sleet|drizzle/.test(sky)?'Lluvia':/snow/.test(sky)?'Nieve':/fog/.test(sky)?'Niebla':/partly/.test(sky)?'Nubosidad parcial':/cloud/.test(sky)?'Nublado':/clear|fair/.test(sky)?'Despejado':'Pronóstico'
+ out.innerHTML=`<div class="skyDetail"><b class="temp">${Math.round(x.temp)} °C</b><div>${cloud} · ${clock(x.time)}<br><small>Viento ${Math.round(x.wind*3.6)} km/h${x.rain==null?'':' · Precipitación en 1 h '+x.rain+' mm'}</small></div></div><div class="skyRow">${x.forecast.map(([t,v])=>'<small>'+clock(t)+' · <b>'+Math.round(v)+' °C</b></small>').join('')}</div>`
+ }catch{if(seq===request)out.innerHTML='Pronóstico temporalmente no disponible. <a target="_blank" rel="noopener noreferrer" href="https://www.meteochile.gob.cl/">Consultar MeteoChile ↗</a>'}
+ }
+ city.onchange=()=>{try{localStorage.setItem('esg.city',city.value)}catch{}weather()}
+ get('reloadSky').onclick=weather
+ async function init(){
+ let cities=['Copiapó','Tierra Amarilla','La Serena']
+ try{
+ const response=await fetch('/local'),x=await response.json()
+ cities=x.cities
+ if(x.news?.length){
+ list=[...x.news,...library.filter(l=>!x.news.some(n=>n.url===l.url))]
+ news()
+ }
+ }catch{}
+ city.replaceChildren(...cities.map(s=>new Option(s,s)))
+ try{const saved=localStorage.getItem('esg.city');if(cities.includes(saved))city.value=saved}catch{}
+ }
+ init().then(weather)
+ setInterval(()=>{if(!document.hidden)weather()},1800000)
+})()
+</script>

@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ESG 4000 · Portal de resultados</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f2f6f5;font:15px/1.5 "Segoe UI",Arial,sans-serif;color:#123535}header{background:#103b36;color:white;padding:20px 6%;font-size:21px;letter-spacing:-.6px}header,section,.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}header span{color:#9aefce}main{max-width:1150px;margin:32px auto;padding:0 5%}small{color:#526f6a}button,select{border:1px solid #dae6e2;font:inherit;font-size:14px;border-radius:10px;background:white;padding:10px 16px;cursor:pointer;color:#096550}h1{letter-spacing:-1px;margin:4px 0 12px}article{background:white;border:1px solid #dfe8e6;border-radius:17px;padding:24px;margin:20px 0;overflow:auto}.cards{display:flex;gap:14px;flex-wrap:wrap}.cards div{flex:1;min-width:145px;padding:17px;background:#e8f4f0;border-radius:12px}.cards div:first-child{background:#135b4c;color:white}strong{font-size:25px;display:block}h2{font-size:18px;margin:0 0 14px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}td,th{padding:13px 11px;border-bottom:1px solid #eef2f1;font-size:14px}th{color:#53716b}em{font-style:normal;color:#ad521d}b.ok{color:#027658}footer{color:#62746e;font-size:13px}@media print{button{display:none}article{overflow:visible}td,th{padding:7px;font-size:11px}}progress{accent-color:#008166;width:100%;height:13px}article section{border-top:1px solid #dfebe8;padding-top:15px;margin-top:15px;align-items:start}article section div{flex:1;min-width:175px}article section small{display:block}article section b{color:#14564a}td:first-child{white-space:normal;min-width:140px}section h2{margin:0}section h2+select{margin-left:auto}@media print{section,tr{break-inside:avoid}table{white-space:normal}main{padding:0}}</style>
 <header><b>ESG <span>4000</span> &nbsp; / &nbsp; Portal de resultados</b><button onclick="exit()">Cerrar sesión</button></header>
-<main><section><div><small><span id="badge">Consulta</span></small><h1 id="nameOrg">Cargando…</h1></div><div class="row"><button id="work" style="background:#006953;color:white" onclick="location.href='/equipo'" hidden>Registrar datos y revisar entregas →</button><button id="pdf" onclick="print()">Guardar PDF</button></div></section><article id="reviews"></article><section><h2>Indicadores y huella de carbono</h2><select id="year" aria-label="Año de las mediciones" onchange="render()" hidden></select></section><div id="result"></div><footer id="foot">Las mediciones anuales consolidan todos los contratos. Uso informativo, sin certificación externa.</footer></main>
+<main><section><a id="backHome" href="/" hidden>← Inicio</a></section><section><div><small><span id="badge">Consulta</span></small><h1 id="nameOrg">Cargando…</h1></div><div class="row"><button id="work" onclick="location.href='/equipo'" hidden>Registrar datos y revisar entregas →</button><button id="pdf" style="background:#006853;color:white" disabled onclick="exportSummary()">Descargar informe PDF</button></div></section><article id="reviews"></article><section><h2>Indicadores y huella de carbono</h2><select id="year" aria-label="Año de las mediciones" onchange="render()" hidden></select></section><div id="result"></div><footer id="foot">Las mediciones anuales consolidan todos los contratos. Uso informativo, sin certificación externa.</footer></main>
 <script>
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const num=v=>v==null?'—':v.toLocaleString('es-CL',{maximumFractionDigits:3})
@@ -22,13 +22,23 @@ function render(){
 function overview(){
  reviews.innerHTML=`<h2>Evaluación ESG 4000</h2><small>El avance indica cuántas preguntas se han respondido. Cada contrato se evalúa por separado.</small>${!data.reviews.length?'<p>Sin evaluaciones activas en los contratos asignados.</p>':''}${data.reviews.map(x=>`<section><div><b>${escapeText(x.label)}</b><small>Sector · ${escapeText(x.sector)}</small></div><div><b>${x.answered} de ${x.total} preguntas</b><progress aria-label="Preguntas respondidas" max="${x.total||1}" value="${x.answered}"></progress></div><div><b>Plan de mejora</b><small>${x.actions?x.finished+' de '+x.actions+' acciones marcadas como cerradas':'Sin acciones registradas'}</small></div></section>`).join('')}`
 }
+function exportSummary(){
+ const ref=crypto.randomUUID(),stamp=new Date().toLocaleString('es-CL',{timeZone:'America/Santiago'})
+ const v=data.years[year.value||0],pdf=fullPDF(false,{data,year:v,ref,stamp})
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}))
+ a.download='ESG4000-'+(v.year||'resultados')+'-'+ref.slice(0,8)+'.pdf'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
 async function load(){
  let r=await fetch('/summary');if(r.status===401){location.reload();return}if(!r.ok)throw Error()
  data=await r.json();nameOrg.textContent=data.company+(data.demo?' · Demo':'')
  if(data.role){
+ window.welcomeReady?.(data)
+ document.getElementById('backHome').hidden=window.location?.pathname!=='/resultados'
  document.getElementById('work').hidden=data.role==='Consulta'
  document.getElementById('work').textContent=data.role==='Colaborador'?'Registrar datos →':'Registrar datos y revisar entregas →'
- document.getElementById('pdf').hidden=data.role==='Colaborador'
+ document.getElementById('pdf').disabled=false
  document.getElementById('badge').textContent=data.role+' · Resultados oficiales'
  if(data.limited)document.getElementById('foot').textContent='Resultados de los contratos asignados. Las metas son de la empresa.'
  }

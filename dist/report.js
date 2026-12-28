@@ -1,6 +1,6 @@
 'use strict'
 // A4 vector report. Fonts use PDF WinAnsiEncoding. All data stays in the browser.
-function fullPDF(brief=false){
+function fullPDF(brief=false,view=null){
  const pages=[],ink='0.07 0.19 0.21',green='0 0.42 0.34',light='0.91 0.95 0.94',grey='0.29 0.39 0.41',amber='0.65 0.31 0.08'
 
  let y=0,pageTitle=''
@@ -14,7 +14,7 @@ function fullPDF(brief=false){
  const widths=[[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]]
 
  const white='1 1 1',mint='0.51 0.91 0.76',soft='0.965 0.978 0.977',rule='0.84 0.89 0.89',navy='0.045 0.20 0.21'
- const e=evaluate(assessment()),list=jobs(e),prop=suggest(),r=carbon(),total=sum(r,co2),date=d=>d?d.split('-').reverse().join('/'):'-',label=profile(assessment())
+
  const content=[],sections=[],links=[],pageLabel=()=>String(pages.length).padStart(2,'0')
  const width=(s,z,b)=>Array.from(ansi(s)).reduce((sum,c)=>sum+(widths[+!!b][c.charCodeAt(0)-32]||560),0)*z/1000
  function wrap(s,w,z=10,b=false){
@@ -79,6 +79,38 @@ function fullPDF(brief=false){
  fit(x+11,y+51,desc,w-24,8,false,i?grey:white)
  });y+=91
  }
+ if(view){
+ const {data:d,year:v,ref,stamp}=view
+ const fmt=n=>n==null?'Sin datos':n.toLocaleString('es-CL',{maximumSignificantDigits:6})
+ const total=v.emissions.some(n=>n!=null)?v.emissions.reduce((s,n)=>s+(n||0),0):null
+ const measured=v.metrics.filter(m=>m.value!=null)
+ const meets=m=>m.dir==='≥'?m.value>=m.goal:m.value<=m.goal
+ head('Resultados de sostenibilidad','01')
+ para(d.company+(d.demo?' · Datos de demostración':''),16,green,true)
+ para('Mediciones · '+(v.year||'Sin registros anuales')+'     /     '+(d.limited?'Contratos asignados · '+(d.contracts.join(', ')||'Ninguno activo'):'Todos los contratos'))
+ para('Generado por '+[d.login,...d.person,d.role].join(' · ')+'     /     '+stamp+' (Chile)',9)
+ y+=7
+ tiles([['INDICADORES',measured.length+' de '+v.metrics.length,'Con medición'],['EN META',measured.length?measured.filter(meets).length+' de '+measured.length:'Sin datos','De los medidos'],['EMISIONES',fmt(total),'Toneladas de CO2 equivalente']])
+ title('Evaluación ESG 4000 y plan de mejora')
+ para('El avance corresponde a las preguntas respondidas en la evaluación actual. El año seleccionado solo se aplica a las mediciones.',9)
+ if(!d.reviews.length)para('Sin evaluaciones activas en los contratos asignados.')
+ tablePDF(['Ámbito','Sector','Respondidas','Acciones cerradas'],[185,100,105,125],d.reviews.map(x=>[x.label,x.sector,x.answered+' de '+x.total,x.actions?x.finished+' de '+x.actions:'Sin acciones']))
+ title('Indicadores y metas')
+ if(!v.metrics.length)para('Aún no hay indicadores configurados.')
+ tablePDF(['Indicador','Dimensión','Resultado','Meta','Estado'],[146,88,94,94,93],v.metrics.map(m=>[m.name,m.dim,m.value==null?'Sin datos':fmt(m.value)+' '+m.unit,m.dir+' '+fmt(m.goal)+' '+m.unit,m.value==null?'Sin medición':meets(m)?'En meta':'Fuera de meta']),8.5)
+ title('Huella de carbono')
+ if(total==null)para('No hay actividades de emisión registradas para este período.')
+ else tablePDF(['Origen','Emisiones (tCO2e)'],[340,175],['Fuentes propias','Energía comprada','Otras emisiones indirectas'].map((s,i)=>[s,fmt(v.emissions[i])]))
+ para('Resultados del ámbito autorizado. Las cargas del equipo se incluyen después de su aprobación. Uso informativo, sin certificación externa.',9)
+ for(let i=0;i<pages.length;i++){
+ const rest=pages.splice(i+1)
+ rect(40,796,515,.7,rule);textAt(40,815,'ESG 4000   /   '+ref,8.5,false,grey)
+ right(555,815,pageLabel()+' de '+(pages.length+rest.length),8.5,true,green)
+ pages.push(...rest)
+ }
+ }else{
+
+ const e=evaluate(assessment()),list=jobs(e),prop=suggest(),r=carbon(),total=sum(r,co2),date=d=>d?d.split('-').reverse().join('/'):'-',label=profile(assessment())
  // Cover and section directory
  pages.push('');sections.push('')
  rect(0,0,595,842,navy);logo(44,66,1,mint);textAt(85,68,'ESG 4000',21,true,white)
@@ -238,7 +270,7 @@ function fullPDF(brief=false){
  title('Componentes del perfil')
  tablePDF(['Código','Componente','Dimensión','Con puntaje','Pendientes','Nota'],[47,215,78,66,62,47],e.groups.map(g=>[g.c,g.t,g.d,g.valid+' de '+g.n,g.pending,fixed(g.score)]),8.5)
  head('Matriz de evaluación','B')
- para('Perfil '+label+' · '+e.items.length+' criterios. Las referencias identifican los respaldos revisados. Los archivos de evidencia se conservan por separado.')
+ para('Perfil '+label+' · '+e.items.length+' criterios. Las referencias identifican las evidencias revisadas. Los archivos de evidencia se conservan por separado.')
  tablePDF(['Código','Requisito','Respuesta','Revisión'],[58,265,79,113],e.items.map(x=>[x.id+' / '+x.c,x.q[2],(x.raw||'Pendiente')+(x.score!=null?' · '+fixed(x.score)+'/5':''),[x.excluded?'Excluido':x.issue||'Conforme',x.proof?.state,x.proof?.ref,x.proof?.who,x.proof?.date].filter(Boolean).join(' · ')]),8.5)
  const other=bank.filter(q=>q[4]!=='General'&&q[4]!==label)
  if(other.length){
@@ -265,12 +297,14 @@ function fullPDF(brief=false){
  pages.push(...rest)
  }
 
+ }
  const objects=['','<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(5+i*2)+' 0 R').join(' ')+'] >>',...['Helvetica','Helvetica-Bold'].map(f=>'<< /Type /Font /Subtype /Type1 /BaseFont /'+f+' /Encoding /WinAnsiEncoding >>')]
  pages.forEach((s,i)=>objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> '+(i===1?'/Annots ['+links.join(' ')+'] ':'')+'/Contents '+(6+2*i)+' 0 R >>','<< /Length '+s.length+' >>\nstream\n'+s+'endstream'))
  let pdf='%PDF-1.4\n',xref='0000000000 65535 f \n'
  for(let i=1;i<objects.length;i++){xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=i+' 0 obj\n'+objects[i]+'\nendobj\n'}
  const offset=pdf.length
  pdf+='xref\n0 '+objects.length+'\n'+xref+'trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+offset+'\n%%EOF\n'
+ if(view)return pdf
  download((brief?'Resumen-ESG4000-':'ESG4000-')+(a.name+'-'+scopeName()).replace(/[^\w-]+/g,'-')+'-'+period+'.pdf',pdf,'application/pdf')
 }
 

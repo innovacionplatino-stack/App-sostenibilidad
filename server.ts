@@ -210,6 +210,64 @@ function handleTeam(req,url,p,body,reply){
 }
 
 
+const cities=[['Copiapó',-27.3668,-70.3323],['Tierra Amarilla',-27.482,-70.267],['La Serena',-29.9027,-71.2519],['Caldera',-27.066,-70.82],['Chañaral',-26.347,-70.622],['Diego de Almagro',-26.39,-70.05],['Vallenar',-28.576,-70.759],['Coquimbo',-29.953,-71.34],['Antofagasta',-23.65,-70.4],['Calama',-22.46,-68.93],['Santiago',-33.45,-70.66],['Valparaíso',-33.047,-71.612],['Concepción',-36.827,-73.05],['Arica',-18.48,-70.31],['Iquique',-20.22,-70.14],['Ovalle',-30.60,-71.20],['Huasco',-28.47,-71.22],['Freirina',-28.51,-71.08]]
+const feedCache=new Map()
+async function feed(key,url,parse){
+ const previous=feedCache.get(key)
+ if(previous?.loading)return previous.loading
+ if(previous?.until>Date.now())return previous.value
+ const loading=(async()=>{
+ try{
+ const headers={'User-Agent':'ESG4000/1.0 https://esg-4000-production.up.railway.app/'}
+ if(previous?.modified)headers['If-Modified-Since']=previous.modified
+ const res=await fetch(url,{headers,signal:AbortSignal.timeout(6500)})
+ if(!res.ok&&res.status!==304)throw Error()
+ const value=res.status===304?previous.value:parse(await res.text())
+ const until=Math.max(Date.now()+3600000,Date.parse(res.headers.get('expires'))||0)
+ feedCache.set(key,{value,until,modified:res.headers.get('last-modified')||previous?.modified})
+ return value
+ }catch{
+ const value=previous?.value||null
+ feedCache.set(key,{value,until:Date.now()+180000})
+ return value
+ }
+ })()
+ feedCache.set(key,{loading})
+ return loading
+}
+function parseNews(xml){
+ const clean=s=>s.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/<[^>]+>/g,'').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(+n)).replaceAll('&amp;','&').trim()
+ const articles=Array.from(xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi),([_,s])=>{
+ const part=tag=>clean(s.split('<'+tag+'>')[1]?.split('</'+tag+'>')[0]||'')
+ return {title:part('title').slice(0,190),url:part('link'),time:Date.parse(part('pubDate')),source:'Ministerio del Medio Ambiente'}
+ }).filter(x=>x.title&&/^https:\/\/mma\.gob\.cl\/[a-zA-Z0-9_/%?-]+$/.test(x.url)&&x.time>0&&x.time<=Date.now()+86400000)
+ if(!articles.length)throw Error()
+ return articles.sort((a,b)=>b.time-a.time).slice(0,10)
+}
+async function localFeed(req,reply){
+ const id=new URL(req.url).searchParams.get('city')
+ if(id===null){
+ const news=await feed('news','https://mma.gob.cl/feed/',parseNews)
+ return reply(JSON.stringify({cities:cities.map(c=>c[0]),news:news||[]}),200,'application/json')
+ }
+ const c=cities[Number(id)]
+ if(!c)return reply('',400)
+ const [,lat,lon]=c
+ const rows=await feed(c[0],'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat='+lat+'&lon='+lon,s=>{
+ const list=JSON.parse(s).properties.timeseries.slice(0,30).map(x=>({time:Date.parse(x.time),temp:x.data.instant.details.air_temperature,wind:x.data.instant.details.wind_speed,rain:x.data.next_1_hours?.details?.precipitation_amount,sky:x.data.next_1_hours?.summary?.symbol_code||''}))
+ if(!list.length)throw Error()
+ return list
+ })
+ const now=Date.now(),row=rows?.find(x=>x.time>now-3600000&&x.time<now+3600000&&Number.isFinite(x.temp))
+ return reply(JSON.stringify(row?{...row,forecast:rows.filter(x=>[3,6,9].includes((x.time-row.time)/3600000)).map(x=>[x.time,x.temp])}:null),200,'application/json')
+}
+const welcome=await Bun.file('welcome.html').text()
+const portalReport=await Bun.file('dist/report.js').text()
+function homeView(template,home){
+ return template.replace('</html>',()=> (home?welcome:'')+(template===portal?'<script>'+portalReport+'</script>':'')+'</html>')
+}
+
+
 Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async fetch(req){
  const path=new URL(req.url).pathname,post=req.method==='POST'
  const reply=(body='',status=200,type='text/plain',headers={})=>new Response(body,{status,headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",...headers}})
@@ -222,7 +280,7 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
   if(!authed)return path==='/'?reply(login,200,'text/html'):reply('',303,'text/plain',{Location:'/'})
   if(!session.uid)return reply(html,200,'text/html')
   const role=member(session.uid).role
-  return reply(path==='/'&&['Colaborador','Supervisor'].includes(role)?workPage:portal,200,'text/html')
+  return reply(homeView(path==='/'&&['Colaborador','Supervisor'].includes(role)?workPage:portal,path==='/'),200,'text/html')
  }
  if(path==='/logout'&&post){
   sessions.delete(sid)
@@ -250,8 +308,9 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
  }
  if(!authed)return reply('',401)
 
+ if(path==='/local'&&req.method==='GET')return localFeed(req,reply)
  if(path==='/equipo'&&req.method==='GET'){
-  if(session.uid&&member(session.uid).role==='Consulta')return reply(portal,200,'text/html')
+  if(session.uid&&member(session.uid).role==='Consulta')return reply(homeView(portal,true),200,'text/html')
   return reply(workPage,200,'text/html')
  }
  if(!session.uid&&path==='/team')return handleTeam(req,new URL(req.url),admin,body,reply)
@@ -264,7 +323,7 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
   const org=doc()?.orgs.find(x=>x.id===account.org)
   if(!org)return reply('',403)
   const summary=scopeView(org,p)
-  return reply(JSON.stringify({...summary,role:p.role,limited:!!p.sites.length}),200,'application/json')
+  return reply(JSON.stringify({...summary,role:p.role,limited:!!p.sites.length,contracts:p.sites.filter(s=>s&&org.sites.includes(s)),login:p.login,person:p.person||[]}),200,'application/json')
  }
  if(path==='/access'){
   if(post){

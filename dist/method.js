@@ -15,7 +15,7 @@ function evaluate(org){
   const reviewed=!!(proof&&proof.answer===raw&&proof.state==='Aceptada'&&proof.ref?.trim()&&proof.who?.trim()&&proof.date)
   const excluded=raw==='No aplica'&&!key&&reviewed
   const blocked=key&&(score===null||score<3||!reviewed)
-  let issue=excluded?'':raw==='No aplica'?(key?'Crítico obligatorio':'Justificar exclusión'):score===null?'Sin respuesta':score<3?'Brecha de gestión':proof?.state==='Observada'?'Evidencia observada':!reviewed?'Falta revisar respaldo':''
+  let issue=excluded?'':raw==='No aplica'?(key?'Crítico obligatorio':'Justificar exclusión'):score===null?'Sin respuesta':score<3?'Brecha de gestión':proof?.state==='Observada'?'Evidencia observada':!reviewed?'Falta revisar evidencia':''
   return {id,q,c,axis:axis(c),score,excluded,reviewed,key,blocked,issue,raw,proof}
  })
  const groups=components.map(([c,t])=>{
@@ -38,16 +38,16 @@ function switchProfile(p){
 }
 function reviewFields(x){
  let id=x[0],pr=assessment().proofs?.[id]
- return `<div>${critical.has(id)?pill('Crítico','warn'):''}${pr?pill(esc(pr.state),pr.state==='Aceptada'?'':'warn'):''}${btn(pr?'Revisar respaldo':'Añadir respaldo','review('+bank.indexOf(x)+')','file-text','ghost')}</div>`
+ return `<div>${critical.has(id)?pill('Crítico','warn'):''}${pr?pill(esc(pr.state),pr.state==='Aceptada'?'':'warn'):''}${btn(pr?'Revisar evidencia':'Añadir evidencia','review('+bank.indexOf(x)+')','file-text','ghost')}</div>`
 }
 function review(i){
  const q=bank[i],id=q[0],raw=assessment().answers[id],pr=assessment().proofs?.[id]||{}
- if(!raw)return notify('Responde la pregunta antes de revisar el respaldo.')
+ if(!raw)return notify('Responde la pregunta antes de revisar la evidencia.')
  if(critical.has(id)&&raw==='No aplica')return notify('Elige una respuesta para este control obligatorio.')
  form('Revisión · '+esc(id),`<div class="wide">${esc(q[2])}<p>Respuesta actual · ${esc(raw)}</p></div>`+
  field(raw==='No aplica'?'Motivo y referencia que justifican la exclusión':'Referencia de evidencia, fecha y ubicación','ref',pr.ref,'text',true)+
  field('Persona que revisa','who',pr.who||'','text',true)+field('Resultado','state',pr.state||'Pendiente',['Pendiente','Aceptada','Observada'],true)+
- '<p class="wide">Aceptar confirma que el respaldo sustenta la respuesta, incluso cuando es negativa. Se guarda la referencia, no el archivo.</p>',d=>{
+ '<p class="wide">Aceptar confirma que la evidencia sustenta la respuesta, incluso cuando es negativa. Se guarda la referencia, no el archivo.</p>',d=>{
  assessment().proofs??={};assessment().proofs[id]={...d,date:today(),answer:raw};save('Revisión guardada')
  })
 }
@@ -62,7 +62,7 @@ function resolveItem(i){
  field?.scrollIntoView({block:'center'});field?.focus()
 }
 function snapshot(){
- form('Guardar corte del diagnóstico',field('Nombre del corte','name',today(),'text',true)+field('Responsable','owner','','text',true)+'<p class="wide">Conserva el resultado, las respuestas y los respaldos del perfil actual. El diagnóstico activo seguirá abierto.</p>',d=>{
+ form('Guardar corte del diagnóstico',field('Nombre del corte','name',today(),'text',true)+field('Responsable','owner','','text',true)+'<p class="wide">Conserva el resultado, las respuestas y las evidencias del perfil actual. El diagnóstico activo seguirá abierto.</p>',d=>{
  let e=evaluate(assessment());assessment().cuts??=[];assessment().cuts.unshift({...d,edition,date:today(),profile:profile(assessment()),index:e.index,status:e.status,rows:detailRows(e)});save('Corte guardado')
  })
 }
@@ -89,10 +89,10 @@ function actionStatus(t,x){
 let issueFilter='Atención'
 function methodNote(){
  return `<details class="panel method"><summary>Reglas de evaluación · Piloto 0.1</summary>
- <h3>Alcance y evidencia</h3><p>El perfil general considera 106 criterios. Minería agrega 99 y construcción agrega 101. Identifica el proceso, el período, la ubicación del respaldo y quién revisó cada respuesta. Si cambia una respuesta se exige una nueva revisión. El nombre del revisor es declarativo.</p>
- <h3>Escala de madurez</h3><p>En criterios binarios, Sí vale 5 y No vale 1. Para las prácticas graduadas, 1 indica ausencia de implementación, 2 una práctica parcial, 3 ejecución documentada, 4 medición y corrección, y 5 mejora demostrada entre períodos. Asigna el nivel más alto con respaldo suficiente.</p>
+ <h3>Alcance y evidencia</h3><p>El perfil general considera 106 criterios. Minería agrega 99 y construcción agrega 101. Identifica el proceso, el período, la ubicación de la evidencia y quién revisó cada respuesta. Si cambia una respuesta se exige una nueva revisión. El nombre del revisor es declarativo.</p>
+ <h3>Escala de madurez</h3><p>En criterios binarios, Sí vale 5 y No vale 1. Para las prácticas graduadas, 1 indica ausencia de implementación, 2 una práctica parcial, 3 ejecución documentada, 4 medición y corrección, y 5 mejora demostrada entre períodos. Asigna el nivel más alto con evidencia suficiente.</p>
  <h3>Cálculo</h3><p>Promedia las respuestas puntuables de cada componente. Promedia los componentes puntuados de cada dimensión y asigna un tercio a cada dimensión. Si alguna carece de puntaje, no hay índice global. La escala de 0 a 100 se obtiene restando 1 al índice y multiplicando por 25. Las metas operacionales se informan por separado.</p>
- <h3>Exclusiones y requisitos críticos</h3><p>La opción No aplica requiere justificación aceptada. Las preguntas pendientes y las exclusiones no reciben puntos. Cada criterio crítico exige respaldo aceptado y al menos 3 puntos. La vista Evaluación enumera estos controles. Un incumplimiento crítico impide asignar categoría.</p>
+ <h3>Exclusiones y requisitos críticos</h3><p>La opción No aplica requiere justificación aceptada. Las preguntas pendientes y las exclusiones no reciben puntos. Cada criterio crítico exige evidencia aceptada y al menos 3 puntos. La vista Evaluación enumera estos controles. Un incumplimiento crítico impide asignar categoría.</p>
  <h3>Clasificación interna</h3><p>Con todas las revisiones completas y sin bloqueos, Bronce corresponde a un índice menor a 3, Plata desde 3 hasta menos de 4,5 y Oro desde 4,5. Se compara el índice sin redondear. Los resultados orientan la mejora interna y no otorgan un sello ni autorizan contrataciones.</p>
  <h3>Seguimiento</h3><p>Para cerrar una acción, corrige la brecha, actualiza la respuesta y acepta su evidencia. Registra el folio de cierre. Guarda un corte con fecha y responsable antes de la siguiente revisión.</p></details>`
 }

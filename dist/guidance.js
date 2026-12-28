@@ -72,7 +72,7 @@ Integridad y trato justo en las relaciones comerciales|Aplicar criterios de sele
 Atención de reclamos y necesidades de los clientes|Registrar solicitudes, fijar plazos de respuesta y verificar la solución|registro anonimizado de reclamos
 Participación de comunidades afectadas por la operación|Convocar a representantes y asignar seguimiento a cada compromiso|acta de diálogo y seguimiento
 Evaluación ética y social de proveedores y contratistas|Priorizar proveedores por riesgo y acordar correcciones verificables|evaluación social de proveedores
-Comunicación de avances y obstáculos en compromisos sociales|Contrastar lo publicado con las fuentes y documentar ajustes|reporte social y datos de respaldo
+Comunicación de avances y obstáculos en compromisos sociales|Contrastar lo publicado con las fuentes y documentar ajustes|reporte social y datos de evidencia
 Compromiso de la dirección para prevenir pagos indebidos|Aprobar reglas sobre regalos y pagos y comunicarlas a terceros|política antisoborno vigente
 Detección de situaciones expuestas a soborno|Identificar decisiones sensibles y revisar vulnerabilidades por proceso|mapa de riesgos de soborno
 Controles antes de contratar, autorizar o realizar pagos|Separar funciones de solicitud y aprobación y revisar antecedentes de terceros|expediente de revisión y autorizaciones
@@ -116,8 +116,8 @@ function explainESG(i,isComponent){
  const [definition,work,evidence]=topicGuide(c),specific=q&&specials[q[0]]
  const included=evaluate(assessment()).items.filter(x=>x.c===c)
  const guidance=q?`<h3>Qué debes comprobar</h3><p>${esc(specific?.[0]||focusHint(q))}</p>
- <h3>Cómo responder</h3><p>${q[3].includes('Likert')?'Elige el nivel que puedas demostrar. 1 indica una práctica ausente, 2 parcial, 3 documentada, 4 medida y corregida y 5 con mejora demostrada.':'Sí significa que la práctica existe y puedes justificarla. No indica que la práctica falta. Si aún no tienes información, deja la pregunta pendiente.'} ${critical.has(q[0])?'Es un control crítico. Necesita al menos 3 puntos y respaldo aceptado.':'Usa No aplica solo si queda fuera del alcance y documenta por qué.'}</p>`:`<h3>Qué revisa este componente</h3><p>${esc(work)}.</p><p>Sus ${included.length} preguntas pertenecen a la dimensión ${axis(c)}. ESG 4000 promedia las respuestas puntuables del componente y usa ese resultado en la dimensión.</p><ul>${included.map(x=>'<li>'+x.id+' · '+esc(x.q[2])+'</li>').join('')}</ul>`
- showPanel('ESG 4000 · '+c+' · '+name,`<div class="explain"><b>${axis(c)} · ${esc(scopeName())}${q?' · '+q[0]:''}</b><p>${esc(definition)}.</p>${guidance}<h3>Ejemplo de respaldo</h3><p>${esc(specific?.[2]||evidence)}.</p></div>`)
+ <h3>Cómo responder</h3><p>${q[3].includes('Likert')?'Elige el nivel que puedas demostrar. 1 indica una práctica ausente, 2 parcial, 3 documentada, 4 medida y corregida y 5 con mejora demostrada.':'Sí significa que la práctica existe y puedes justificarla. No indica que la práctica falta. Si aún no tienes información, deja la pregunta pendiente.'} ${critical.has(q[0])?'Es un control crítico. Necesita al menos 3 puntos y evidencia aceptada.':'Usa No aplica solo si queda fuera del alcance y documenta por qué.'}</p>`:`<h3>Qué revisa este componente</h3><p>${esc(work)}.</p><p>Sus ${included.length} preguntas pertenecen a la dimensión ${axis(c)}. ESG 4000 promedia las respuestas puntuables del componente y usa ese resultado en la dimensión.</p><ul>${included.map(x=>'<li>'+x.id+' · '+esc(x.q[2])+'</li>').join('')}</ul>`
+ showPanel('ESG 4000 · '+c+' · '+name,`<div class="explain"><b>${axis(c)} · ${esc(scopeName())}${q?' · '+q[0]:''}</b><p>${esc(definition)}.</p>${guidance}<h3>Ejemplo de evidencia</h3><p>${esc(specific?.[2]||evidence)}.</p></div>`)
 }
 
 
@@ -131,11 +131,11 @@ function procedureSteps(t){
  return [(raw==='No' || (raw&& +raw<3)?'Documentar qué falta. ':'Revisar con el responsable si existe evidencia antes de intervenir. ')+q[2],
  'Si hay una brecha, '+work[0].toLowerCase()+work.slice(1)+'.',
  q[0]==='P001'?'Solicitar aprobación de la dirección, publicar la versión vigente y comprobar que el personal pueda consultarla.':'Verificar un caso real con el área responsable y registrar la fecha, las desviaciones y la corrección aplicada.',
- 'Adjuntar como respaldo '+proof+'. Actualizar la respuesta y solicitar revisión.']
+ 'Adjuntar como evidencia '+proof+'. Actualizar la respuesta y solicitar revisión.']
  }
  const m=t.metric&&a.metrics.find(m=>m.id===t.metric)
  if(m){
- const fix=[[/agua/i,'Revisar lecturas por turno, localizar fugas y coordinar su reparación'],[/energía|electricidad/i,'Identificar equipos con consumo fuera de horario y ajustar su programación con mantenimiento'],[/residuo/i,'Separar los materiales recuperables y coordinar su retiro con el gestor'],[/capacitaci/i,'Reservar sesiones para los turnos con menos horas y validar la asistencia'],[/participación femenina/i,'Revisar barreras de postulación por puesto y ampliar los canales de convocatoria'],[/control/i,'Revisar los controles vencidos, asignar titulares y actualizar los respaldos']].find(([re])=>re.test(m.name))?.[1]
+ const fix=[[/agua/i,'Revisar lecturas por turno, localizar fugas y coordinar su reparación'],[/energía|electricidad/i,'Identificar equipos con consumo fuera de horario y ajustar su programación con mantenimiento'],[/residuo/i,'Separar los materiales recuperables y coordinar su retiro con el gestor'],[/capacitaci/i,'Reservar sesiones para los turnos con menos horas y validar la asistencia'],[/participación femenina/i,'Revisar barreras de postulación por puesto y ampliar los canales de convocatoria'],[/control/i,'Revisar los controles vencidos, asignar titulares y actualizar las evidencias']].find(([re])=>re.test(m.name))?.[1]
  return ['Contrastar '+m.name+' con los registros de '+t.period+'. Identificar el proceso con mayor desviación.',(fix||'Elegir una causa verificable, acordar un cambio con el equipo y probarlo en ese proceso')+'.','Repetir la medición con la misma unidad y comparar con la meta de '+t.target+'.','Registrar el antes y el después con folio. Si continúa la brecha, asignar una nueva acción.']
  }
  return ['Revisar la causa con el responsable y acordar una medida.','Aplicar la medida y comparar el resultado con el objetivo acordado.','Registrar la evidencia y solicitar validación del cierre.']

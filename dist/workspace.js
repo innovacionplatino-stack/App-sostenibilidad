@@ -205,7 +205,7 @@ function markAnswer(v){
  if(pending)return
  const id=questions()[cursor][0],t=assessment()
  if(v===null){
- if(!confirm('¿Eliminar la respuesta '+id+' y su referencia de respaldo de '+scopeName()+'? Se conservan los planes y cortes históricos.'))return
+ if(!confirm('¿Eliminar la respuesta '+id+' y su referencia de evidencia de '+scopeName()+'? Se conservan los planes y cortes históricos.'))return
  delete t.answers[id];if(t.proofs)delete t.proofs[id]
  }else{
  if(t.answers[id]===v)return

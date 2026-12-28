@@ -28,7 +28,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 const jobs=[
  ['Medición','Registrar medición','Ingresa el valor de un indicador, como el consumo de agua.'],
  ['Emisión','Registrar emisión','Registra una actividad y su factor de emisión.'],
- ['Cuestionario','Responder cuestionario','Responde una pregunta ESG y adjunta su respaldo.'],
+ ['Cuestionario','Responder cuestionario','Responde una pregunta ESG y adjunta su evidencia.'],
  ['Avance','Actualizar avance','Informa el progreso de una acción del plan de mejora.'],
  ['Indicador','Crear indicador','Propón qué medir, la unidad y el método de cálculo.'],
  ['Meta','Definir meta','Propón un nuevo objetivo para un indicador existente.']
@@ -38,11 +38,12 @@ async function load(msg=''){
  if([401,403].includes(res.status))return location.replace('/')
  if(!res.ok)throw Error('No se pudo actualizar la bandeja.')
  data=await res.json();me=data.me
+ window.welcomeReady?.(data)
  $('org').textContent=data.name
  $('role').textContent=me.role+' · '+me.person.join(' · ')
  $('intro').textContent=admin()?'Revisa los antecedentes antes de incorporar los datos a los resultados.':'Las entregas se incorporan a los resultados cuando otra persona las aprueba.'
  $('resultsLink').href=admin()?'/':'/resultados'
- $('resultsLink').textContent=admin()?'Volver al panel →':review()?'Ver resultados e informes →':'Ver resultados →'
+ $('resultsLink').textContent=admin()?'Volver al panel →':'Resultados y PDF →'
  if(!admin())$('intro').textContent=review()?'Elige una tarea o revisa las entregas de tu equipo en la bandeja. Tus propias cargas las aprueba otro supervisor o el administrador.':'Elige qué quieres registrar. Completa los datos y pulsa «Enviar a revisión». Puedes consultar el estado en Mis entregas.'
  $('blocked').textContent=!data.areas.length?'Tu cuenta necesita un contrato activo. Pide al administrador que revise tus permisos.':''
  $('launch').innerHTML=admin()||!data.areas.length?'':jobs.slice(0,review()?6:4).map(([kind,label,desc],i)=>`<button type="button" onclick="edit(-1,jobs[${i}][0])"><b>${label}</b><span aria-hidden="true">↗</span><small>${desc}</small></button>`).join('')
@@ -86,8 +87,8 @@ function edit(i=-1,kind){
  $('title').textContent=editing?'Editar borrador':source?'Corregir entrega':jobs.find(j=>j[0]===kind)?.[1]||'Nueva entrega'
  $('alert').textContent=''
  const kinds=jobs.slice(0,review()?6:4).map(j=>j[0])
- $('fields').innerHTML=field('kind','¿Qué quieres registrar?',kinds,d.kind,'changeArea()')+'<div id="scope"></div><div id="detail"></div><label>Detalle, folio o ubicación del respaldo<textarea name="ref" rows="2" required maxlength="500">'+esc(d.ref)+'</textarea></label>'
- $('files').innerHTML=(editing?.fileName?link(editing)+'<label><input type="checkbox" name="remove"> Quitar adjunto</label>':source?.fileName?'<p>Adjunta nuevamente el respaldo que corresponda.</p>':'')+'<label>Adjuntar evidencia · opcional<input type="file" id="file" accept=".jpg,.jpeg,.png,.pdf"></label><small>PDF, PNG o JPG de hasta 2 MB.</small>'
+ $('fields').innerHTML=field('kind','¿Qué quieres registrar?',kinds,d.kind,'changeArea()')+'<div id="scope"></div><div id="detail"></div><label>Detalle, folio o ubicación de la evidencia<textarea name="ref" rows="2" required maxlength="500">'+esc(d.ref)+'</textarea></label>'
+ $('files').innerHTML=(editing?.fileName?link(editing)+'<label><input type="checkbox" name="remove"> Quitar adjunto</label>':source?.fileName?'<p>Adjunta nuevamente la evidencia que corresponda.</p>':'')+'<label>Adjuntar evidencia · opcional<input type="file" id="file" accept=".jpg,.jpeg,.png,.pdf"></label><small>PDF, PNG o JPG de hasta 2 MB.</small>'
  $('save').innerHTML='<button formnovalidate value="Borrador">Guardar borrador</button><button class="primary" value="Pendiente">Enviar a revisión</button>'
  changeArea(d);$('box').showModal()
 }

@@ -7,7 +7,7 @@ const track=(p,color,mark=null)=>`<span class="track"><i style="width:${Math.max
 function interpretation(d){
  if(!d.rated)return 'Todavía no hay respuestas puntuables.'
  let missing=d.n-d.rated
- return level(d.score)+' en lo evaluado. '+(missing?'Faltan '+missing+' componentes por puntuar. No se puede generalizar a toda el área.':'Todos los componentes tienen datos. Comprueba los respaldos.')
+ return level(d.score)+' en lo evaluado. '+(missing?'Faltan '+missing+' componentes por puntuar. No se puede generalizar a toda el área.':'Todos los componentes tienen datos. Comprueba las evidencias.')
 }
 function conclusion(e){
  let low=e.groups.filter(g=>g.score!=null&&g.score<3).sort((a,b)=>a.score-b.score)[0]
@@ -35,7 +35,7 @@ function scorePanel(e){
  <p>Menos de 3 requiere mejora · Desde 3 hasta menos de 4,5 está en desarrollo · Desde 4,5 es avanzado. Son referencias internas para orientar la revisión.</p>
  ${e.axes.map((d,i)=>`<button class="axisRow" onclick="axisPanel(${i})"><span><b>${d.d}</b><small>${subjects[i]}</small></span><span><b style="color:${paint(d.score)}">${fixed(d.score)} / 5</b>${track(20*d.score,paint(d.score),60)}<small>${level(d.score)}</small></span><span><b>${d.rated} de ${d.n} componentes</b>${track(pct(d.rated,d.n),'#47759f')}<small>${interpretation(d)}</small></span></button>`).join('')}
  <p>La marca vertical indica 3 sobre 5. La barra azul mide cuántos componentes tienen algún puntaje. Un componente puede tener preguntas pendientes.</p>
- <b>Revisión con evidencia · ${done} de ${e.items.length} criterios resueltos</b>${track(pct(done,e.items.length),'#00785f')}<small>Incluye ${e.excluded} exclusiones justificadas. Un control crítico requiere al menos 3 puntos y respaldo aceptado.</small></section>
+ <b>Revisión con evidencia · ${done} de ${e.items.length} criterios resueltos</b>${track(pct(done,e.items.length),'#00785f')}<small>Incluye ${e.excluded} exclusiones justificadas. Un control crítico requiere al menos 3 puntos y evidencia aceptada.</small></section>
  <section class="panel"><div class="line"><h2>Evolución de la madurez</h2>${btn('Guardar corte','snapshot()','plus')}</div>${lineChart(timeline())}</section>${operating()}`
 }
 function axisPanel(i){
@@ -84,7 +84,7 @@ function suggest(){
  function priority(x){return x.blocked?5:x.proof?.state==='Observada'?4:x.issue==='Brecha de gestión'?3:x.raw?2:1}
  const items=candidates.slice(0,6).map(x=>{
  const missing=!x.raw,weak=x.score!=null&&x.score<3
- return {id:x.id,task:(missing?'Levantar antecedentes y evaluar ':weak?'Corregir la práctica y verificar ':x.blocked?'Validar el control crítico de ':x.raw==='No aplica'?'Justificar la exclusión de ':'Validar la evidencia de ')+x.q[5],objective:x.q[2],owner:['Encargado ambiental','Gestión de personas','Control interno'][dims.indexOf(x.axis)],priority:x.blocked?'Alta':'Media',target:missing?'Respuesta documentada, responsable y respaldo revisado':weak?'Puntaje de al menos 3 con evidencia aceptada':'Evidencia revisada con referencia verificable',reason:x.blocked?'Control crítico · '+x.issue:x.issue}
+ return {id:x.id,task:(missing?'Levantar antecedentes y evaluar ':weak?'Corregir la práctica y verificar ':x.blocked?'Validar el control crítico de ':x.raw==='No aplica'?'Justificar la exclusión de ':'Validar la evidencia de ')+x.q[5],objective:x.q[2],owner:['Encargado ambiental','Gestión de personas','Control interno'][dims.indexOf(x.axis)],priority:x.blocked?'Alta':'Media',target:missing?'Respuesta documentada, responsable y evidencia revisada':weak?'Puntaje de al menos 3 con evidencia aceptada':'Evidencia revisada con referencia verificable',reason:x.blocked?'Control crítico · '+x.issue:x.issue}
  })
  for(const m of a.metrics){
  if(items.length>=9)break
@@ -172,7 +172,7 @@ function editJob(n=-1,newGroup=false,q=-1){
  if((d.start!==t.start||d.due!==t.due||d.group!==t.group)&&jobs().some(j=>j.id!==id&&j.group===d.group&&j.start<=d.due&&j.due>=d.start))return 'Esta semana ya tiene una actividad en el mismo plan. Selecciona otro lunes.'
  if(d.start>d.due)return 'La fecha de término debe ser posterior o igual al inicio.'
  d.progress=+d.progress
- if(d.state==='Cerrada'&&(d.progress!==100||!d.close||d.close==='Pendiente'||x?.issue))return 'Para cerrar, registra 100 %, identifica la evidencia y resuelve el criterio vinculado con su respaldo aceptado.'
+ if(d.state==='Cerrada'&&(d.progress!==100||!d.close||d.close==='Pendiente'||x?.issue))return 'Para cerrar, registra 100 %, identifica la evidencia y resuelve el criterio vinculado con su evidencia aceptada.'
  if(d.state==='Abierta'&&d.progress)d.state='En curso'
  const logs=[...(t.logs||[]),{...d,date:today()}]
  ;(assessment().actions??={})[id]={...d,logs,date:today(),metric:t.metric,period:t.period}

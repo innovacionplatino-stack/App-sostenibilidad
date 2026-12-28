@@ -34,7 +34,7 @@ function executive(){
  <div class="split hero"><section class="panel">${activityChart()}</section>
  <section class="maturity">${tide()}<div class="line"><h2>Madurez ESG 4000</h2>${icon('shield-check',21)}</div><p>${esc(scopeName())} · Perfil ${esc(profile(assessment()))}</p>
  <div class="grade">${fixed(e.index)} <span>/ 5</span></div><b>${e.index==null?'Faltan dimensiones por evaluar':esc(e.status)}</b>
- <div class="line"><small>Respaldo revisado</small><small>${n} / ${e.items.length}</small></div><progress max="100" value="${pct}"></progress>
+ <div class="line"><small>Evidencia revisada</small><small>${n} / ${e.items.length}</small></div><progress max="100" value="${pct}"></progress>
  <div class="triad">${e.axes.map(d=>`<div>${d.d}<b>${fixed(d.score)}</b></div>`).join('')}</div>
  ${btn('Ver evaluación','go(8)','arrow-right')}</section></div>
  <div class="split bottom"><section class="panel"><div class="line"><h2>Indicadores del período</h2>${btn('Ver todos','go(1)','arrow-up-right','ghost')}</div>${table('Indicador|Resultado|Meta|Estado',[...off,...a.metrics.filter(m=>!off.includes(m))].slice(0,6).map(m=>{

@@ -97,6 +97,19 @@ async function run(){
  await decide(boss,entry,'Aprobado',400);await decide(root,entry)
  }
  assert.equal((await api()).orgs[0].metrics[0].goal,22)
+ for(const c of [worker,boss,viewer]){
+  const screen=await (await req('/resultados',c)).text()
+  assert.match(screen,/Descargar informe PDF/)
+  const scripts=[...screen.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1])
+  const summary=await get('/summary',c)
+  const pdf=vm.runInNewContext(scripts.at(-1)+'\nfullPDF(false,{data:summary,year:summary.years[0],ref:"TEST",stamp:"hoy"})',{summary})
+  assert(pdf.startsWith('%PDF-1.4'))
+  const readable=Buffer.from([...pdf.matchAll(/<([0-9a-f]+)> Tj/g)].map(m=>m[1]).join(''),'hex').toString('latin1')
+  assert(readable.includes(summary.login))
+  if(c===worker){assert(readable.includes('Norte'));assert(!readable.includes('Sur'))}
+  if(process.env.CHECK_PDF)fs.writeFileSync('/tmp/check-'+summary.role+'.pdf',pdf)
+  assert.match(await (await req('/',c)).text(),/Localidad del pronóstico/)
+ }
  await req('/access',root,{...user('worker','Consulta'),modify:me.uid})
  await req('/team',worker,null,401)
  await req('/team',await login('worker'),null,403)
