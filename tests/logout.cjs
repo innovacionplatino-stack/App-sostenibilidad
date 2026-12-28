@@ -6,7 +6,7 @@ class Database{
  query(sql){return {run(){},get:()=>sql.includes('readers')?reader:{pass:'dummy',doc:JSON.stringify({orgs:[{id:'demo'}]})}}}
 }
 let handle
-const Bun={env:{ESG_HASH:'dummy'},file:name=>({text:async()=>name}),serve:o=>handle=o.fetch,password:{verify:async()=>true}}
+const Bun={env:{ESG_HASH:'dummy'},file:name=>({text:async()=>name==='comunas.json'?'[]':name}),serve:o=>handle=o.fetch,password:{verify:async()=>true}}
 async function run(){
  await new (async()=>{}).constructor('Bun','Database',code)(Bun,Database)
  const request=(path,cookie='',body)=>handle(new Request('http://localhost'+path,{method:body===undefined?'GET':'POST',body,headers:{cookie,'Content-Type':'application/json'}}))

@@ -22,35 +22,47 @@
 .newsList a:hover{background:#e4f3ee;text-decoration:underline}.newsList small{font-weight:400;color:#4d706a;font-size:12px}.newsList span{margin-top:auto;color:#006c58;font-size:13px}
 @media(max-width:720px){.welcomeGrid,#journal .newsList{grid-template-columns:1fr}.welcomeGrid>div{padding:16px}.welcomeGrid{gap:10px;margin:0 0 15px}.weatherBox #forecast{min-height:0}.greeting .secondary{margin:3px 0}}
 @media print{.welcomeGrid,#journal,#backHome{display:none}}
+#placeDialog{width:min(440px,95%);padding:18px;border:none;border-radius:18px;color:#103b36}
+#placeDialog::backdrop{background:#06282988}
+#placeSearch{font:inherit;border:1px solid #acc9c3;border-radius:9px;padding:11px;width:100%;margin:12px 0 4px;min-height:44px}
+#placeList{max-height:45dvh;overflow:auto;margin:8px 0}
+#placeList button{display:flex;justify-content:space-between;text-align:left;width:100%;border:none;padding:11px;gap:10px;min-height:44px}
+#placeList small{text-align:right}
+#placeList button:hover,#placeList button[aria-pressed=true]{background:#e3f5ef}
+#journal .newsList strong{display:inline-block;align-self:flex-start;font-size:11px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;padding:3px 8px;border-radius:6px}
+.chileTag{background:#d8eee7;color:#00604a}.worldTag{background:#e0eafa;color:#264e86}
+#journal [hidden]{display:none!important}
+#journal .newsList a{gap:6px;padding:12px;line-height:1.32}
+#journal .newsList a:hover{background:#e4f3ee}
+#journal .newsList a span{font-size:12px}
+#journal{margin-top:0}
+@media(max-width:720px){#journal .newsList a{padding:10px}}
 </style>
 <template id="startTemplate">
 <div class="welcomeGrid">
 <div class="greeting">
 <svg viewBox="0 0 380 190" aria-hidden="true"><circle cx="315" cy="94" r="44" fill="#ffdb84"/><path d="M0 190L100 133L154 154L232 86L320 145L360 110L380 114V190" fill="#67b8aa"/><path d="M0 190L132 138L190 174L295 122L380 153V190" fill="#196f67"/><path d="M0 190Q144 137 220 165T380 138V190" fill="#042e31"/></svg>
 <small id="localDate"></small><h2 id="greet"></h2><p id="guideText"></p>
-<div><a id="quick" href="#reviews">Ver mi evaluación ↓</a> <button class="secondary" id="tipSwap">Idea del día ↻</button></div>
+<div><a id="quick" href="#reviews">Ver mi evaluación ↓</a> <button class="secondary" id="tipSwap">Consejo del día ↻</button></div>
 </div>
-<div class="weatherBox"><div class="skyRow"><b>Tiempo local</b><select aria-label="Localidad del pronóstico" id="city"><option>Copiapó</option></select></div>
+<div class="weatherBox"><div class="skyRow"><b>Tiempo local</b><button type="button" aria-haspopup="dialog" aria-label="Localidad del pronóstico" id="city">Copiapó ▾</button></div>
+<dialog id="placeDialog" aria-labelledby="placeTitle"><div class="skyRow"><b id="placeTitle">Elige tu comuna</b><button id="closePlaces" aria-label="Cerrar">×</button></div><input id="placeSearch" type="search" autocomplete="off" placeholder="Buscar por comuna o región" aria-label="Buscar por comuna o región"><small id="countPlaces" aria-live="polite"></small><div id="placeList"></div><small>Pronóstico para un punto de referencia en cada comuna.</small></dialog>
 <div id="forecast" aria-live="polite">Buscando el pronóstico…</div>
 <div class="skyRow"><small><a href="https://www.met.no/en" target="_blank" rel="noopener noreferrer">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Valores redondeados</small><button id="reloadSky" title="Actualizar pronóstico" aria-label="Actualizar pronóstico">↻</button></div></div>
 </div>
-<div id="journal"><div class="newsBar"><h2>Sostenibilidad al día</h2><button id="moreNews">Otras lecturas →</button></div><p id="newsSource">Información ambiental de Chile y el mundo.</p><div class="newsList" id="newsList"></div></div>
+<div id="journal"><div class="newsBar"><h2>Sostenibilidad al día</h2><button id="moreNews" aria-controls="newsList" hidden>Ver más noticias ↓</button></div><p id="newsSource">Buscando noticias de Chile y el mundo…</p><div class="newsList" id="newsList"></div></div>
 </template>
 <script>
 ;(()=>{
  const get=id=>document.getElementById(id),main=document.querySelector('main')
  main.prepend(get('startTemplate').content.cloneNode(true))
- const journal=get('journal')
- const tabs=get('tabs')
- if(tabs)main.append(journal)
- else main.insertBefore(journal,main.querySelector('footer'))
  const tz='America/Santiago'
  const format=(time,options)=>new Date(time).toLocaleString('es-CL',{timeZone:tz,...options})
  const clock=t=>format(t,{hour:'2-digit',minute:'2-digit',hour12:false})
  get('localDate').textContent=format(Date.now(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})
  const ideas=['¿Qué consumo aumentó más este mes? Compara dos mediciones del mismo contrato y anota una causa posible.','Una buena evidencia permite repetir el cálculo. Comprueba que figure la fecha, la unidad y el origen del dato.','Elige una tarea del plan de mejora y acuerda con su responsable qué evidencia permitirá cerrarla.','Busca una práctica que funcionó bien en tu equipo. ¿En qué otro contrato se podría aplicar?']
  let step=Number(format(Date.now(),{day:'numeric'}))%ideas.length
- get('tipSwap').onclick=()=>{get('guideText').textContent=ideas[step++%ideas.length];get('tipSwap').textContent='Otra idea ↻'}
+ get('tipSwap').onclick=()=>{get('guideText').textContent=ideas[step++%ideas.length];get('tipSwap').textContent='Ver otro consejo ↻'}
  window.welcomeReady=d=>{
  const p=d.me||d,isWork=!!d.me
  get('greet').textContent='Hola, '+(p.person?.[0]?.trim().split(/\s+/)[0]||p.login||'equipo')
@@ -70,53 +82,83 @@
  }
  if(typeof data!=='undefined'&&data)window.welcomeReady(data)
  const library=[
- {title:'Cómo calcula Chile el costo de postergar la adaptación climática',url:'https://mma.gob.cl/chile-actualiza-los-costos-de-la-inaccion-climatica-para-orientar-sus-decisiones-de-adaptacion/',source:'Ministerio del Medio Ambiente · 2 dic 2026'},
- {title:'La capa de ozono muestra señales de recuperación',url:'https://wmo.int/es/media/press-release/gracias-la-ciencia-la-capa-de-ozono-se-esta-recuperando-segun-apunta-la-organizacion-meteorologica',source:'Organización Meteorológica Mundial · 2025'},
- {title:'Explora los riesgos climáticos de tu comuna en el Atlas de Riesgos Climáticos',url:'https://arclim.mma.gob.cl/',source:'ARClim · Herramienta de consulta'}]
- let list=library,start=0
+ {section:'Chile',title:'Cómo calcula Chile el costo de postergar la adaptación climática',url:'https://mma.gob.cl/chile-actualiza-los-costos-de-la-inaccion-climatica-para-orientar-sus-decisiones-de-adaptacion/',source:'Ministerio del Medio Ambiente · 2 dic 2026'},
+ {section:'Mundo',title:'La capa de ozono muestra señales de recuperación',url:'https://wmo.int/es/media/press-release/gracias-la-ciencia-la-capa-de-ozono-se-esta-recuperando-segun-apunta-la-organizacion-meteorologica',source:'OMM · 2025'},
+ {section:'Chile',title:'Un nuevo programa de apoyo para los recicladores de base',url:'https://mma.gob.cl/ministerio-del-medio-ambiente-lanza-programa-nacional-de-fortalecimiento-de-recicladores-de-base/',source:'Ministerio del Medio Ambiente'},
+ {section:'Mundo',title:'La OMM ubica a 2025 entre los años más cálidos registrados',url:'https://wmo.int/es/media/news/la-organizacion-meteorologica-mundial-confirma-que-2025-fue-uno-de-los-anos-mas-calidos-jamas',source:'OMM'},
+ {section:'Chile',title:'Qué protege la Ley de Humedales Urbanos',url:'https://ecosistemasacuaticos.mma.gob.cl/humedales-urbanos/',source:'Ministerio del Medio Ambiente'},
+ {section:'Mundo',title:'Alternativas para reducir el impacto de los plásticos desechables',url:'https://www.unep.org/es/noticias-y-reportajes/reportajes/como-reducir-el-impacto-de-los-plasticos-de-un-solo-uso',source:'PNUMA'}]
+ let list=[],expanded=false
+ const more=get('moreNews')
  function news(){
- get('moreNews').hidden=list.length<=3
- get('newsSource').textContent=list===library?'Lecturas recomendadas y herramientas de consulta.':'Noticias del Ministerio del Medio Ambiente y lecturas recomendadas.'
- get('newsList').replaceChildren(...[0,1,2].map(i=>{
- const x=list[(start+i)%list.length],link=document.createElement('a')
+ more.hidden=list.length<=6
+ more.setAttribute('aria-expanded',String(expanded))
+ more.textContent=expanded?'Mostrar solo 6 ↑':'Ver más noticias ('+list.length+') ↓'
+ get('newsSource').textContent=list.some(x=>!x.time)?'Chile y el mundo · Selección de lecturas ambientales':'Chile y el mundo · Selecciona una noticia para leerla en su sitio de origen.'
+ get('newsList').replaceChildren(...list.slice(0,expanded?12:6).map(x=>{
+ const link=document.createElement('a')
  link.href=x.url;link.target='_blank';link.rel='noopener noreferrer'
- const label=document.createElement('small'),title=document.createElement('b'),go=document.createElement('span')
- label.textContent=x.source+(x.time?' · '+format(x.time,{day:'numeric',month:'short',year:'numeric'}):'')
- title.textContent=x.title;go.textContent='Abrir fuente ↗';link.append(label,title,go);return link
+ const label=document.createElement('small'),title=document.createElement('b'),go=document.createElement('span'),tag=document.createElement('strong')
+ tag.className=x.section==='Chile'?'chileTag':'worldTag';tag.textContent=x.section
+ label.textContent=x.source+(x.time?' · '+format(x.time,{day:'numeric',month:'short',year:'numeric'}):' · Lectura')
+ title.textContent=x.title;go.textContent='Leer en '+x.source.split(' · ')[0]+' ↗';link.append(tag,title,label,go);return link
  }))
  }
- get('moreNews').onclick=()=>{start=(start+3)%list.length;news()}
+ more.onclick=()=>{expanded=!expanded;news()}
+ async function refreshNews(){
+ try{
+ const response=await fetch('/local'),x=await response.json()
+ const all=[...x.news,...library.filter(l=>!x.news.some(n=>n.url===l.url))]
+ const section=s=>all.filter(x=>x.section===s).sort((a,b)=>Number(!!b.time)-Number(!!a.time))
+ const cl=section('Chile'),world=section('Mundo')
+ list=Array.from({length:6},(_,i)=>[cl[i],world[i]]).flat().filter(Boolean)
+ }catch{if(!list.length)list=library}
  news()
- const city=get('city'),out=get('forecast')
+ }
+ refreshNews()
+ const places=/*PLACES*/[],city=get('city'),out=get('forecast'),picker=get('placeDialog'),search=get('placeSearch')
+ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
+ const aliases={'Isla de Pascua':'Rapa Nui Hanga Roa','Natales':'Puerto Natales','Cabo de Hornos':'Puerto Williams','Paihuano':'Paihuano Paiguano','Aysén':'Puerto Aysén','Coihueco':'Coihueco','O’Higgins':'Villa O Higgins','Coyhaique':'Coihaique','Marchihue':'Marchigüe'}
+ const indexed=places.map(([name,region],i)=>({i,name,region,key:norm(name+' '+(aliases[name]||'')+' '+region)})).sort((a,b)=>a.name.localeCompare(b.name,'es'))
+ let current=0
+ try{const saved=localStorage.getItem('esg.city');current=Math.max(0,places.findIndex(x=>x[0]===saved))}catch{}
+ function filterPlaces(){
+ const query=norm(search.value),found=indexed.filter(x=>x.key.includes(query))
+ if(query)found.sort((a,b)=>Number(norm(b.name).startsWith(query))-Number(norm(a.name).startsWith(query)))
+ get('countPlaces').textContent=found.length?found.length+' de '+places.length+' comunas':'Sin coincidencias. Prueba otro nombre.'
+ const results=get('placeList')
+ results.replaceChildren(...found.map(x=>{
+ const b=document.createElement('button'),label=document.createElement('small')
+ b.type='button';b.textContent=x.name;label.textContent=x.region;b.append(label)
+ b.setAttribute('aria-pressed',String(current===x.i))
+ b.onclick=()=>{current=x.i;try{localStorage.setItem('esg.city',x.name)}catch{}picker.close();weather()}
+ return b
+ }))
+ results.scrollTop=0
+ }
+ city.onclick=()=>{search.value='';filterPlaces();picker.showModal();search.focus()}
+ search.oninput=filterPlaces
+ search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();get('placeList').firstElementChild?.click()}}
+ get('closePlaces').onclick=()=>picker.close()
+ const localClock=(t,i)=>new Date(t).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:places[i][0]==='Isla de Pascua'?'Pacific/Easter':/Magallanes|Aysén/.test(places[i][1])?'America/Punta_Arenas':tz})
+
  let request=0
  async function weather(){
- const seq=++request
+ const seq=++request,i=current
+ city.textContent=places[i][0]+' ▾'
+ city.setAttribute("aria-label","Cambiar comuna del pronóstico · "+places[i][0]);city.title='Cambiar comuna · '+places[i][1]
  out.textContent='Buscando el pronóstico…'
  try{
- const res=await fetch('/local?city='+city.selectedIndex)
+ const res=await fetch('/local?city='+i)
  const x=await res.json()
  if(seq!==request)return
  if(!x||!Number.isFinite(x.temp))throw Error()
  const sky=x.sky||'',cloud=/rain|sleet|drizzle/.test(sky)?'Lluvia':/snow/.test(sky)?'Nieve':/fog/.test(sky)?'Niebla':/partly/.test(sky)?'Nubosidad parcial':/cloud/.test(sky)?'Nublado':/clear|fair/.test(sky)?'Despejado':'Pronóstico'
- out.innerHTML=`<div class="skyDetail"><b class="temp">${Math.round(x.temp)} °C</b><div>${cloud} · ${clock(x.time)}<br><small>Viento ${Math.round(x.wind*3.6)} km/h${x.rain==null?'':' · Precipitación en 1 h '+x.rain+' mm'}</small></div></div><div class="skyRow">${x.forecast.map(([t,v])=>'<small>'+clock(t)+' · <b>'+Math.round(v)+' °C</b></small>').join('')}</div>`
+ out.innerHTML=`<div class="skyDetail"><b class="temp">${Math.round(x.temp)} °C</b><div>${cloud} · ${localClock(x.time,i)}<br><small>Viento ${Math.round(x.wind*3.6)} km/h${x.rain==null?'':' · Precipitación en 1 h '+x.rain+' mm'}</small></div></div><div class="skyRow">${x.forecast.map(([t,v])=>'<small>'+localClock(t,i)+' · <b>'+Math.round(v)+' °C</b></small>').join('')}</div>`
  }catch{if(seq===request)out.innerHTML='Pronóstico temporalmente no disponible. <a target="_blank" rel="noopener noreferrer" href="https://www.meteochile.gob.cl/">Consultar MeteoChile ↗</a>'}
  }
- city.onchange=()=>{try{localStorage.setItem('esg.city',city.value)}catch{}weather()}
  get('reloadSky').onclick=weather
- async function init(){
- let cities=['Copiapó','Tierra Amarilla','La Serena']
- try{
- const response=await fetch('/local'),x=await response.json()
- cities=x.cities
- if(x.news?.length){
- list=[...x.news,...library.filter(l=>!x.news.some(n=>n.url===l.url))]
- news()
- }
- }catch{}
- city.replaceChildren(...cities.map(s=>new Option(s,s)))
- try{const saved=localStorage.getItem('esg.city');if(cities.includes(saved))city.value=saved}catch{}
- }
- init().then(weather)
- setInterval(()=>{if(!document.hidden)weather()},1800000)
+ weather()
+ setInterval(()=>{if(!document.hidden){weather();refreshNews()}},1800000)
 })()
 </script>

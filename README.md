@@ -17,7 +17,9 @@ El motor de dist/method.js calcula un índice provisional por perfil. Cada dimen
 Ejecutar node tests/engine.cjs para probar umbrales y bloqueos. El test usa una muestra sintética si no se ha instalado la matriz privada. El banco completo activa también las pruebas de perfiles y conteos.
 
 ## Inicio y descargas
-Los perfiles Consulta, Colaborador y Supervisor ven el tiempo de una localidad elegida y noticias ambientales. La localidad se recuerda en el navegador. El servidor consulta MET Norway y la sección de noticias del Ministerio del Medio Ambiente, con caché y lecturas de referencia si el servicio falla. En Resultados se puede elegir el año y descargar un PDF limitado a los contratos autorizados. Administración conserva el informe completo y el ejecutivo.
+Los perfiles Consulta, Colaborador y Supervisor ven el tiempo de una localidad elegida y noticias ambientales. La localidad se recuerda en el navegador. El buscador permite elegir entre 346 comunas de 16 regiones. El pronóstico de MET Norway corresponde a un punto representativo por comuna. El catálogo utiliza las coordenadas existentes y datos geográficos de [Comunas de Chile](https://github.com/altazor-1967/Comunas-de-Chile), recopilados a partir del [anexo de comunas](https://es.wikipedia.org/wiki/Anexo:Comunas_de_Chile), con ajustes en nombres y regiones.
+
+Sostenibilidad al día alterna noticias chilenas e internacionales. Muestra seis tarjetas y permite ampliar hasta doce según disponibilidad. Consulta los canales del Ministerio del Medio Ambiente, Mongabay Latam, EFEverde y Noticias ONU. Si fallan los canales, ofrece lecturas de referencia identificadas como tales. En Resultados se puede elegir el año y descargar un PDF limitado a los contratos autorizados. Administración conserva el informe completo y el ejecutivo.
 
 ## Portal y panel ejecutivo
 El administrador entra como **admin** con su contraseña habitual. Selecciona primero la empresa. En **Usuarios → Crear usuario** asigna un perfil, una clave de 12 a 180 caracteres y un vencimiento. **Usuarios → Permisos** permite actualizar una cuenta existente y cierra sus sesiones. Comparte el acceso por un canal privado.

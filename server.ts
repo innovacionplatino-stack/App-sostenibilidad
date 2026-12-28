@@ -210,7 +210,7 @@ function handleTeam(req,url,p,body,reply){
 }
 
 
-const cities=[['Copiapó',-27.3668,-70.3323],['Tierra Amarilla',-27.482,-70.267],['La Serena',-29.9027,-71.2519],['Caldera',-27.066,-70.82],['Chañaral',-26.347,-70.622],['Diego de Almagro',-26.39,-70.05],['Vallenar',-28.576,-70.759],['Coquimbo',-29.953,-71.34],['Antofagasta',-23.65,-70.4],['Calama',-22.46,-68.93],['Santiago',-33.45,-70.66],['Valparaíso',-33.047,-71.612],['Concepción',-36.827,-73.05],['Arica',-18.48,-70.31],['Iquique',-20.22,-70.14],['Ovalle',-30.60,-71.20],['Huasco',-28.47,-71.22],['Freirina',-28.51,-71.08]]
+const cities=JSON.parse(await Bun.file('comunas.json').text())
 const feedCache=new Map()
 async function feed(key,url,parse){
  const previous=feedCache.get(key)
@@ -235,19 +235,50 @@ async function feed(key,url,parse){
  feedCache.set(key,{loading})
  return loading
 }
-function parseNews(xml){
- const clean=s=>s.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/<[^>]+>/g,'').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(+n)).replaceAll('&amp;','&').trim()
+const channels=[
+ ['Ministerio del Medio Ambiente','https://mma.gob.cl/feed/','mma.gob.cl','Chile'],
+ ['Mongabay Latam','https://es.mongabay.com/feed/','es.mongabay.com','Mundo'],
+ ['EFEverde','https://efeverde.com/feed/','efeverde.com','Mundo'],
+ ['Noticias ONU','https://news.un.org/feed/subscribe/es/news/topic/climate-change/feed/rss.xml','news.un.org','Mundo']
+]
+function parseNews(xml,[source,,domain,section]){
+ const clean=s=>s.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/<[^>]+>/g,'').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(+n)).replaceAll('&amp;','&').replaceAll('&quot;','"').replaceAll('&nbsp;',' ').replace(/\s+/g,' ').trim()
  const articles=Array.from(xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi),([_,s])=>{
  const part=tag=>clean(s.split('<'+tag+'>')[1]?.split('</'+tag+'>')[0]||'')
- return {title:part('title').slice(0,190),url:part('link'),time:Date.parse(part('pubDate')),source:'Ministerio del Medio Ambiente'}
- }).filter(x=>x.title&&/^https:\/\/mma\.gob\.cl\/[a-zA-Z0-9_/%?-]+$/.test(x.url)&&x.time>0&&x.time<=Date.now()+86400000)
+ const title=part('title').slice(0,210),time=Date.parse(part('pubDate')||part('dc:date'))
+ try{
+ const url=new URL(part('link'))
+ if(!title||url.protocol!=='https:'||url.hostname.replace(/^www\./,'')!==domain||url.pathname==='/'||!(time>0&&time<=Date.now()+3600000))return
+ url.search='';url.hash=''
+ return {title,url:url.href,time,source,section:/\bchile(?:n[oa]s?)?\b/i.test(title)?'Chile':section}
+ }catch{}
+ }).filter(Boolean)
  if(!articles.length)throw Error()
- return articles.sort((a,b)=>b.time-a.time).slice(0,10)
+ return articles.sort((a,b)=>b.time-a.time).slice(0,12)
 }
+function headlines(articles){
+ const unique=new Map()
+ for(const x of articles)if(!unique.has(x.url))unique.set(x.url,x)
+ const byRegion=region=>{
+ const input=[...unique.values()].filter(x=>x.section===region)
+ const rank=x=>x.time+(/ozono|clim[áa]|calor|temperatura|sequía|emisiones|carbono|energía|biodiversidad|residuos|recicla|incendio/i.test(x.title)?2*86400000:0)
+ input.sort((a,b)=>rank(b)-rank(a))
+ const selected=[]
+ while(input.length&&selected.length<6){
+ const i=input.findIndex(x=>!selected.slice(-2).some(r=>r.source===x.source)&&selected.length<3&&Date.now()-x.time<14*86400000)
+ selected.push(...input.splice(Math.max(0,i),1))
+ }
+ return selected
+ }
+ const cl=byRegion('Chile'),world=byRegion('Mundo')
+ return Array.from({length:6},(_,i)=>[cl[i],world[i]]).flat().filter(Boolean)
+}
+
 async function localFeed(req,reply){
  const id=new URL(req.url).searchParams.get('city')
  if(id===null){
- const news=await feed('news','https://mma.gob.cl/feed/',parseNews)
+ const feeds=await Promise.all(channels.map(c=>feed(c[0],c[1],xml=>parseNews(xml,c))))
+ const news=headlines(feeds.filter(Boolean).flat())
  return reply(JSON.stringify({cities:cities.map(c=>c[0]),news:news||[]}),200,'application/json')
  }
  const c=cities[Number(id)]
@@ -261,7 +292,7 @@ async function localFeed(req,reply){
  const now=Date.now(),row=rows?.find(x=>x.time>now-3600000&&x.time<now+3600000&&Number.isFinite(x.temp))
  return reply(JSON.stringify(row?{...row,forecast:rows.filter(x=>[3,6,9].includes((x.time-row.time)/3600000)).map(x=>[x.time,x.temp])}:null),200,'application/json')
 }
-const welcome=await Bun.file('welcome.html').text()
+const welcome=(await Bun.file('welcome.html').text()).replace('/*PLACES*/[]',()=>JSON.stringify(cities.map(([n,,,region])=>[n,region])).replaceAll('<','\\u003c'))
 const portalReport=await Bun.file('dist/report.js').text()
 function homeView(template,home){
  return template.replace('</html>',()=> (home?welcome:'')+(template===portal?'<script>'+portalReport+'</script>':'')+'</html>')
