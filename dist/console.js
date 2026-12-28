@@ -100,8 +100,8 @@ async function team(){
  let {accounts,history}=await res.json()
  if(!$('team'))return
  let list=readerList=accounts.filter(x=>x.org===a.id)
- $('team').innerHTML=`<div class="line"><h2>Portal de consulta · ${esc(a.name)}</h2></div><p>Acceso de lectura a los indicadores y emisiones de todos los años y contratos de esta empresa, consolidados por año. Incluye el avance del cuestionario y el número de acciones por empresa y contrato. Las respuestas, referencias y archivos internos son privados.</p>
- ${table('Usuario|Vence al finalizar|Estado|Acceso',list.map(x=>`<tr><td>${esc(x.login)}</td><td>${esc(x.expiry)}</td><td>${x.expiry<today()?pill('Vencido','gray'):pill('Activo')}</td><td>${btn('Cambiar clave',"addReader('"+x.uid+"')",'pencil','ghost')}${btn('Revocar',"revoke('"+x.uid+"')",'x','ghost danger')}</td></tr>`))}
+ $('team').innerHTML=`<div class="line"><h2>Accesos · ${esc(a.name)}</h2>${btn('Revisar entregas','openInbox()','list-checks')}</div><p>Cada usuario ingresa con su propia cuenta. Solo los datos aprobados se incorporan a los resultados.</p>
+ ${table('Usuario|Perfil y ámbito|Vencimiento|Estado|Acceso',list.map((x,i)=>`<tr><td>${esc(x.login)}<small>${esc(x.person?.[0])}</small></td><td>${esc(x.role)}<small>${esc(x.sites.length?(x.sites.filter(Boolean).join(', ')||'Reasignar contrato'):'Toda la empresa')}</small></td><td>${esc(x.expiry)}</td><td>${x.expiry<today()?pill('Vencido','gray'):pill('Activo')}</td><td>${btn('Permisos','changeProfile('+i+')','settings','ghost')}${btn('Cambiar clave',"addReader('"+x.uid+"')",'pencil','ghost')}${btn('Revocar',"revoke('"+x.uid+"')",'x','ghost danger')}</td></tr>`))}
  <details style="margin-top:26px"><summary>Actividad reciente de acceso</summary>${table('Fecha y hora local|Usuario|Evento',history.filter(x=>x.org===a.id||!x.org).map(x=>`<tr><td>${new Date(x.stamp).toLocaleString('es-CL')}</td><td>${esc(x.login)}</td><td>${esc(x.action)}</td></tr>`))}</details>`
 }
 async function manage(body){
@@ -110,7 +110,7 @@ async function manage(body){
  return r
 }
 async function revoke(id){
- if(!confirm('¿Revocar el acceso de consulta? La cuenta dejará de recibir datos.'))return
+ if(!confirm('¿Revocar el acceso? La cuenta dejará de recibir datos.'))return
  try{await manage({revoke:id});team();notify('Acceso revocado')}catch(e){notify(e.message)}
 }
 

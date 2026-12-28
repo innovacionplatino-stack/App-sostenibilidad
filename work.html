@@ -1,0 +1,132 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi trabajo · ESG 4000</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f6;color:#113434;font:15px/1.5 "Segoe UI",Arial,sans-serif}main{width:min(960px,92%);margin:32px auto}header{background:#103a37;color:white;padding:18px 5%;font-size:19px}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:white;font-size:15px}header span{color:#89e6bf}button,input,select,textarea{color:inherit;border:1px solid #cddedb;min-height:44px;font:inherit;border-radius:10px;background:white;padding:9px 14px}button,summary,a{cursor:pointer;color:#076854;font-weight:600}button:hover,button:focus-visible{border-color:#077c64}button:disabled{opacity:.6}.primary{color:white;background:#006e59;border-color:#006e59}.danger{color:#a8332a}h1,h2,h3,p{margin:0 0 8px}h1{font-size:30px;letter-spacing:-1px}h2{font-size:21px}h3{font-size:17px}small,p{color:#506968}small{font-size:13px}nav{justify-content:start;margin:26px 0 20px;gap:8px}nav button{background:transparent;border:0;border-radius:0;border-bottom:3px solid transparent;color:#526966}nav [aria-pressed=true]{color:#006450;border-color:#00876a}article{border:1px solid #dbe6e2;border-radius:16px;background:white;padding:21px;margin:14px 0;overflow-wrap:anywhere}article .line{justify-content:start}.badge{display:inline-flex;padding:4px 10px;font-size:13px;border-radius:18px;background:#eaf0f1;font-weight:600}.Pendiente{color:#84490c;background:#fff2d8}.Aprobado{color:#086649;background:#ddf6eb}.Rechazado{color:#91252c;background:#ffe8e7}label{font-weight:600;display:block;margin:14px 0}input,select,textarea{display:block;width:100%;font-weight:400;margin-top:6px}select{max-width:100%}dialog{width:min(620px,96%);border:none;padding:22px;border-radius:18px;color:inherit}dialog::backdrop{background:#0a313470}form .line{position:sticky;bottom:-22px;background:white;padding:12px 0}#hint,.note{padding:13px;background:#ebf7f4;border-radius:10px;white-space:pre-line}#hint:empty{display:none}#alert{color:#af2e21}#flash{color:#006950;margin:12px 0}details{margin-top:14px}input[type=checkbox]{display:inline;width:17px;min-height:16px}#files{margin:12px 0}#role{font-size:14px}
+</style>
+<header><b>ESG <span>4000</span> &nbsp; / &nbsp; Mi trabajo</b><a href="/">Volver a resultados</a><button onclick="leave()">Cerrar sesión</button></header>
+<main><div class="line"><div><small id="role"></small><h1 id="org">Cargando…</h1><p id="intro"></p></div><button class="primary" id="create" hidden onclick="edit()">+ Nueva entrega</button></div>
+<nav id="tabs"></nav><div id="flash" role="status"></div><div id="items"></div></main>
+<dialog id="box"><div class="line"><h2 id="title">Nueva entrega</h2><button onclick="document.getElementById('box').close()" aria-label="Cerrar">×</button></div>
+<form id="entry"><div id="fields"></div><div id="hint"></div><div id="files"></div><div id="alert" role="alert"></div><div class="line" id="save"></div></form></dialog>
+<script>
+const $=k=>document.getElementById(k),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const api='/team?org='+encodeURIComponent(new URLSearchParams(location.search).get('org')||'')
+let data,me,tab,editing,source
+const admin=()=>me.role==='Administrador',review=()=>me.role!=='Colaborador'
+const stamp=s=>new Date(s).toLocaleString('es-CL',{timeZone:'America/Santiago'})
+async function leave(){
+ const r=await fetch('/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+ if(r.ok)location.replace('/')
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+async function load(msg=''){
+ const res=await fetch(api)
+ if([401,403].includes(res.status))return location.replace('/')
+ if(!res.ok)throw Error('No se pudo actualizar la bandeja.')
+ data=await res.json();me=data.me
+ $('org').textContent=data.name
+ $('role').textContent=me.role+' · '+me.person.join(' · ')
+ $('intro').textContent=admin()?'Revisa los antecedentes antes de incorporar los datos a los resultados.':'Las entregas se incorporan a los resultados cuando otra persona las aprueba.'
+ $('create').hidden=admin()||!data.areas.length
+ $('flash').textContent=msg
+ draw(tab||(review()?'Revisar':'Mis entregas'))
+}
+function describe(d){
+ const v=d.value
+ switch(d.kind){
+ case 'Medición':return d.label+' · '+v+' '+d.unit+' · '+d.date
+ case 'Emisión':return d.name+' · Alcance '+d.scope+' · '+d.date+' · '+v+' '+d.unit+' × '+d.factor+' kg CO₂e/'+d.unit+' = '+Number(v*d.factor/1000).toLocaleString('es-CL',{maximumSignificantDigits:6})+' tCO₂e · '+d.source
+ case 'Cuestionario':return d.question+' · '+d.label+' · '+(d.previous||'Pendiente')+' → '+d.answer
+ case 'Avance':return d.label+' · '+d.previous+' % → '+d.progress+' %'
+ case 'Meta':return d.label+' · '+d.priorDir+' '+d.previous+' → '+d.dir+' '+d.goal+' '+d.unit
+ case 'Indicador':return d.name+' · '+d.dim+' · '+d.description+' · '+d.agg+' '+d.dir+' '+d.goal+' '+d.unit
+ }
+}
+const link=r=>r.fileName?`<p><a href="${api}&amp;file=${encodeURIComponent(r.id)}" download>Descargar · ${esc(r.fileName)}</a></p>`:''
+function draw(t){
+ tab=t
+ const todo=data.items.filter(r=>r.status==='Pendiente'&&r.author!==me.uid)
+ const tabs=[...(review()?['Revisar']:[]),...(!admin()?['Mis entregas']:[]),...(review()?['Historial']:[])]
+ $('tabs').innerHTML=tabs.map(k=>`<button aria-pressed="${t===k}" onclick="draw('${k}')">${k}${k==='Revisar'?' ('+todo.length+')':''}</button>`).join('')+'<button onclick="load()">↻ Actualizar</button>'
+ const rows=t==='Revisar'?todo:data.items.filter(r=>t==='Historial'?['Rechazado','Aprobado'].includes(r.status):r.author===me.uid)
+ $('items').innerHTML=rows.map(r=>{
+ const i=data.items.indexOf(r)
+ return `<article><div class="line"><h3>${esc(r.item.kind)} · ${esc(r.site||'Empresa completa')}</h3><span class="badge ${r.status}">${r.status}</span></div><p>${esc(r.person.join(' · '))} (${esc(r.login)}) · ${stamp(r.sent)}</p><b>${esc(r.status==='Borrador'?'Borrador privado · Completa los datos antes de enviar':describe(r.item))}</b><p>${esc(r.item.ref)}</p>${link(r)}
+ ${r.by?'<small>Revisión · '+esc(r.by.person.join(' · '))+' ('+esc(r.by.login)+') · '+stamp(r.decided)+'</small>':''}
+ ${r.comment?'<p class="danger">Motivo · '+esc(r.comment)+'</p>':''}
+ ${t==='Revisar'?`<div class="line"><button class="primary" onclick="decide(${i},true)">Aprobar</button><button class="danger" onclick="decide(${i},false)">Rechazar con motivo</button></div>`:t==='Mis entregas'&&['Rechazado','Borrador'].includes(r.status)?`<button onclick="edit(${i})">${r.status==='Borrador'?'Continuar borrador':'Corregir y reenviar'}</button>`:''}</article>`
+ }).join('')||'<article>'+(t==='Revisar'?'Estás al día. No hay entregas pendientes de revisión.':t==='Historial'?'Las decisiones aparecerán aquí.':'Todavía no tienes entregas. Elige «Nueva entrega» para comenzar.')+'</article>'
+}
+function field(k,label,options,v='',change=''){
+ return `<label>${esc(label)}${Array.isArray(options)?`<select required name="${k}" onchange="${change}">${options.map(z=>{const [key,text]=Array.isArray(z)?z:[z,z];return `<option value="${esc(key)}" ${String(key)===String(v)?'selected':''}>${esc(text)}</option>`}).join('')}</select>`:`<input required name="${k}" type="${options}" maxlength="180" ${options==='number'?'min="0" step="any"':''} value="${esc(v)}">`}</label>`
+}
+const val=k=>$('entry').elements.namedItem(k)?.value
+function edit(i=-1){
+ source=data.items[i];editing=source?.status==='Borrador'?source:null
+ const d=source?.item||{}
+ $('title').textContent=editing?'Editar borrador':source?'Corregir entrega':'Nueva entrega'
+ $('alert').textContent=''
+ const kinds=['Medición','Emisión','Cuestionario','Avance',...(review()?['Indicador','Meta']:[])]
+ $('fields').innerHTML=field('kind','¿Qué quieres registrar?',kinds,d.kind,'changeArea()')+'<div id="scope"></div><div id="detail"></div><label>Detalle, folio o ubicación del respaldo<textarea name="ref" rows="2" required maxlength="500">'+esc(d.ref)+'</textarea></label>'
+ $('files').innerHTML=(editing?.fileName?link(editing)+'<label><input type="checkbox" name="remove"> Quitar adjunto</label>':source?.fileName?'<p>Adjunta nuevamente el respaldo que corresponda.</p>':'')+'<label>Adjuntar evidencia · opcional<input type="file" id="file" accept=".jpg,.jpeg,.png,.pdf"></label><small>PDF, PNG o JPG de hasta 2 MB.</small>'
+ $('save').innerHTML='<button formnovalidate value="Borrador">Guardar borrador</button><button class="primary" value="Pendiente">Enviar a revisión</button>'
+ changeArea(d);$('box').showModal()
+}
+function changeArea(d={}){
+ const k=val('kind')
+ const list=data.areas.filter(a=>['Meta','Indicador'].includes(k)?!a.site:['Medición','Emisión'].includes(k)?a.site:true)
+ $('scope').innerHTML=field('site','Ámbito',list.map(a=>['s'+data.areas.indexOf(a),a.site?'Contrato · '+a.site:'Empresa completa']),'s'+data.areas.findIndex(z=>z.site===(d.site||'')),'detailsFor()')
+ detailsFor(d)
+}
+function area(){return data.areas.find(a=>('s'+data.areas.indexOf(a))===val('site'))}
+function detailsFor(d={}){
+ const k=val('kind'),a=area(),f=(key,title,opts='text',change='')=>field(key,title,opts,d[key],change)
+ const metric=f('metric','Indicador',data.metrics.map(m=>[m.id,m.name+' ('+m.unit+')']))
+ const goal=f('dir','Tipo de meta',[['≤','Máximo'],['≥','Mínimo']])+f('goal','Meta','number')
+ $('hint').textContent=''
+ let html=''
+ if(!a)html='<p>Se necesita un contrato activo. Solicita la asignación al administrador.</p>'
+ else if(k==='Medición'||k==='Emisión')html=field('date','Fecha','date',d.date||new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'}))+(k==='Medición'?metric:f('scope','Origen',[['1','Fuentes propias'],['2','Energía comprada'],['3','Otras emisiones indirectas']].filter(([n])=>data.scopes.includes(+n)))+f('name','Actividad')+f('unit','Unidad')+f('factor','Factor en kg CO₂e por unidad','number')+f('source','Fuente del factor'))+f('value','Cantidad','number')
+ else if(k==='Cuestionario')html=f('question','Pregunta',a.questions.map(q=>[q[0],q[0]+' · '+q[1]]),'answerHint()')+'<div id="answer"></div>'
+ else if(k==='Avance')html=f('task','Acción asignada',a.tasks.map(t=>[t.id,t.task]),'answerHint()')+f('progress','Avance acumulado (%)','number')
+ else if(k==='Indicador')html=f('name','Nombre')+f('description','¿Qué mide?')+f('dim','Dimensión',['Ambiental','Social','Gobernanza'])+f('unit','Unidad')+f('agg','Cálculo',['Suma','Promedio'])+goal
+ else html=metric+goal
+ $('detail').innerHTML=html;answerHint(d.answer)
+}
+function answerHint(answer){
+ const a=area(),task=a?.tasks.find(t=>t.id===val('task')),q=a?.questions.find(q=>q[0]===val('question'))
+ if(q)$('answer').innerHTML=field('answer','Respuesta',[['','Selecciona una respuesta'],...q[2]],answer)
+ $('hint').textContent=q?q[1]+' · Respuesta vigente «'+(q[3]||'Pendiente')+'»':task?[task.target,task.procedure,'Avance actual '+(task.progress||0)+' % · Hasta '+task.due].filter(Boolean).join('\n'):val('kind')==='Avance'?'No tienes acciones abiertas en este ámbito.':['Meta','Medición'].includes(val('kind'))&&!data.metrics.length?'Solicita la creación de un indicador.':''
+}
+function decide(i,yes){
+ editing=source=data.items[i]
+ $('title').textContent=yes?'Aprobar entrega':'Rechazar entrega'
+ $('fields').innerHTML='<p>'+esc(describe(source.item))+'</p>'+(yes?'<p>El dato se incorporará a los resultados oficiales.</p>':'<label>¿Qué debe corregir el autor?<textarea required name="comment" maxlength="500"></textarea></label>')
+ $('files').innerHTML=$('hint').textContent=$('alert').textContent=''
+ $('save').innerHTML='<button class="primary" value="'+(yes?'Aprobado':'Rechazado')+'">Confirmar</button>'
+ $('box').showModal()
+}
+$('entry').onsubmit=async e=>{
+ e.preventDefault()
+ const form=e.target,d=Object.fromEntries(new FormData(form)),status=e.submitter.value
+ const payload={status,id:editing?.id,version:editing?.version,comment:d.comment}
+ form.inert=true
+ try{
+ if(d.kind){
+ if(!area())throw Error('Selecciona un ámbito activo.')
+ payload.item={...d,site:area().site};payload.removeFile=!!d.remove
+ const file=$('file').files[0]
+ if(file){
+ if(file.size>2097152)throw Error('El archivo supera los 2 MB.')
+ payload.fileName=file.name
+ payload.file=await new Promise((ok,fail)=>{let r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>fail(Error('No se pudo leer el archivo.'));r.readAsDataURL(file)})
+ }
+ }
+ const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+ if(r.status===401)return location.replace('/')
+ if(!r.ok)throw Error(r.status===400?await r.text():'No se pudo guardar. Actualiza la bandeja.')
+ $('box').close()
+ await load('Entrega guardada · '+status)
+ }catch(err){$('alert').textContent=err.message}finally{form.inert=false}
+}
+load().catch(()=>{$('org').textContent='No se pudo abrir la bandeja. Vuelve a ingresar.'})
+</script></html>

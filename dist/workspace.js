@@ -21,7 +21,7 @@ const hints=[
  'Organiza acciones, compara el avance con los plazos y registra cada revisión.',
  'Elige una tarea para comenzar.',
  'Selecciona una empresa para ver y administrar sus contratos.',
- 'Da acceso de lectura a los resultados de una empresa.',
+ 'Configura perfiles y permisos por empresa y contrato.',
  'Recupera empresas y contratos junto con sus registros.'
 ]
 function task(title,desc,k,fn,color='#08785c'){
@@ -32,6 +32,7 @@ function home(){
  return `<section class="welcome">${tide()}<div><small>${a.demo?'EMPRESA DE DEMOSTRACIÓN':'EMPRESA ACTIVA'}</small><h2>${esc(a.name)}</h2><p>${a.demo?'Explora con datos de ejemplo o crea tu propia empresa para comenzar desde cero.':has?a.sites.length+' contratos · '+a.rows.length+' registros · '+(q.items.length-q.pending)+' criterios revisados':'Comienza por registrar una medición o configurar los indicadores de tu empresa.'}</p><div class="row">${a.demo?btn('Crear mi empresa','company()','plus'):btn('Registrar datos','record()','plus')}${btn('Ver panel ejecutivo','go(0)','arrow-up-right')}</div></div></section>
  <h2 class="whattodo">¿Qué quieres hacer?</h2>
  <div class="tasks">
+ ${remote?task('Revisar entregas','Aprobar cargas o solicitar correcciones.','list-checks','openInbox()'):''}
  ${task('Empresas y contratos','Crear, editar o eliminar empresas y contratos.','factory','go(11)')}
  ${task('Crear usuario','Asignar una empresa, una clave y una fecha de vencimiento.','users',remote?'go(12);addReader()':'go(12)','#6554bc')}
  ${task('Registrar datos','Ingresar mediciones o cargar un archivo CSV.','database','go(3)','#2873b8')}
@@ -125,25 +126,24 @@ function users(){
 
 
 function passwordControl(){
- return `<label class="wide">Clave de consulta · mínimo 12 caracteres<input type="password" required name="pass" autocomplete="new-password" minlength="12" maxlength="180" placeholder="Escribe una clave o usa Generar clave"></label><div class="row wide"><button type="button" onclick="this.form.elements.pass.value=crypto.randomUUID();this.form.elements.pass.type='text';this.nextElementSibling.textContent='Ocultar'">Generar clave</button><button type="button" onclick="let p=this.form.elements.pass;p.type=p.type==='text'?'password':'text';this.textContent=p.type==='text'?'Mostrar':'Ocultar'">Mostrar</button></div>`
+ return `<label class="wide">Clave · mínimo 12 caracteres<input type="password" required name="pass" autocomplete="new-password" minlength="12" maxlength="180" placeholder="Escribe una clave o usa Generar clave"></label><div class="row wide"><button type="button" onclick="this.form.elements.pass.value=crypto.randomUUID();this.form.elements.pass.type='text';this.nextElementSibling.textContent='Ocultar'">Generar clave</button><button type="button" onclick="let p=this.form.elements.pass;p.type=p.type==='text'?'password':'text';this.textContent=p.type==='text'?'Mostrar':'Ocultar'">Mostrar</button></div>`
 }
 function addReader(reset=''){
  if(!remote||!a)return
  const entry=reset?readerList.find(x=>x.uid===reset):null
  const expiry=new Date(Date.now()+90*86400000).toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})
- form(entry?'Cambiar clave de consulta':'Crear usuario',`<p class="wide">Solo lectura de indicadores y emisiones de la empresa asignada. ${entry?'Al guardar se cerrarán las sesiones de este usuario.':'El cliente ingresará por la opción Consulta.'}</p>`+
- (entry?`<b class="wide">${esc(entry.login)} · ${esc(a.name)}</b>`:field('Empresa','org',a.id,data.orgs.map(x=>[x.id,x.name]),true)+field('Usuario · sin espacios ni tildes','name','','text',true,'autocomplete="off" pattern="[a-zA-Z0-9_.@\\-]{3,60}"'))+passwordControl()+field('Acceso hasta el día (hora de Chile)','expiry',entry&&entry.expiry>=today()?entry.expiry:expiry,'date',true,'min="'+today()+'"'),async d=>{
+ form(entry?'Cambiar clave':'Crear usuario',`<p class="wide">${esc(a.name)} · ${entry?'Al guardar se cerrarán las sesiones de este usuario.':'El perfil determina lo que podrá ver y hacer.'}</p>`+
+ (entry?`<b class="wide">${esc(entry.login)}</b>`:profileFields()+field('Usuario · sin espacios ni tildes','name','','text',true,'autocomplete="off" pattern="[a-zA-Z0-9_.@\\-]{3,60}"'))+passwordControl()+field('Acceso hasta el día (hora de Chile)','expiry',entry&&entry.expiry>=today()?entry.expiry:expiry,'date',true,'min="'+today()+'"'),async d=>{
  const m=$('modal'), submit=m.querySelector('button.primary')
  if(d.pass.length<12){$('error').textContent='La clave necesita al menos 12 caracteres.';return}
  submit.disabled=true;m.inert=true;m.oncancel=e=>e.preventDefault()
  try{
- const name=entry?entry.login:d.name.toLowerCase(),org=entry?entry.org:d.org
- await manage({org,name,expiry:d.expiry,pass:d.pass,reset})
+ const name=entry?entry.login:d.name.toLowerCase(),org=entry?entry.org:a.id
+ await manage({...(entry?{}:accessData(d)),org,name,expiry:d.expiry,pass:d.pass,reset})
  a=data.orgs.find(x=>x.id===org);site=''
  render()
  m.innerHTML=`<h2>${entry?'Clave actualizada':'Usuario creado'}</h2><p>Comparte estos datos por un canal privado. La clave solo se mostrará esta vez.</p><textarea id="credentials" rows="7" readonly onclick="this.select()" style="width:100%;margin:14px 0">${esc(location.origin)}
-Acceso de consulta · ${esc(a.name)}
-Selecciona Consulta
+${esc(entry?.role||d.role)} · ${esc(a.name)}
 Usuario: ${esc(name)}
 Clave: ${esc(d.pass)}
 Vencimiento: ${esc(d.expiry)}</textarea><div class="actions">${btn('Copiar datos','copyAccess()','clipboard-list')}${btn('Listo',"document.querySelector('dialog').close()","","primary")}</div>`
@@ -151,6 +151,7 @@ Vencimiento: ${esc(d.expiry)}</textarea><div class="actions">${btn('Copiar datos
  }catch(e){$('error').textContent=e.message;submit.disabled=false}
  finally{m.oncancel=null;m.inert=false}
  })
+ if(!entry)chooseProfile()
  $('modal').querySelector('.primary').textContent=entry?'Guardar nueva clave':'Crear usuario'
 }
 async function copyAccess(){
@@ -289,4 +290,42 @@ function deleteCut(i){
  if(confirm('¿Eliminar definitivamente este corte histórico de '+scopeName()+'? La evaluación activa se conserva.')){
  assessment().cuts.splice(i,1);save('Corte eliminado')
  }
+}
+
+function chooseProfile(){
+ const role=$('accessRole').value
+ $('identityFields').hidden=$('identityFields').disabled=role==='Consulta'
+ $('accessSites').hidden=role==='Supervisor'
+ $('accessHint').textContent=role==='Consulta'?'Puede consultar resultados y guardar el informe.':role==='Supervisor'?'Puede revisar entregas y proponer indicadores y metas para toda la empresa. Sus entregas requieren otro revisor.':'Puede enviar mediciones, emisiones, respuestas y avances de acciones asignadas. Requiere aprobación.'
+}
+function profileFields(x={}){
+ return `<label class="wide">Perfil<select id="accessRole" name="role" onchange="chooseProfile()">${opts(['Consulta','Colaborador','Supervisor'],x.role||'Consulta')}</select></label><small class="wide" id="accessHint"></small>
+ <fieldset class="wide" id="identityFields"><legend>Identificación personal</legend><div class="formgrid">${personFields('idn',x.person)}</div></fieldset>
+ <div class="wide" id="accessSites"><b>Acceso a contratos</b><label><input type="checkbox" style="width:18px" id="allAreas" onchange="$('onlyAreas').hidden=this.checked" ${x.sites?.length?'':'checked'}> Toda la empresa y sus contratos</label>
+ <div id="onlyAreas" ${x.sites?.length?'':'hidden'}>${a.sites.map((s,i)=>`<label><input type="checkbox" style="width:18px" class="allowedSite" value="${i}" ${x.sites?.includes(s)?'checked':''}> ${esc(s)}</label>`).join('')}</div></div>`
+}
+function accessData(d){
+ const sites=d.role==='Supervisor'||$('allAreas').checked?[]:Array.from(document.querySelectorAll('.allowedSite:checked'),el=>a.sites[el.value])
+ if(!sites.length&&d.role!=='Supervisor'&&!$('allAreas').checked)throw Error('Selecciona al menos un contrato.')
+ return {role:d.role,person:d.role==='Consulta'?[]:takePerson(d,'idn'),sites}
+}
+function changeProfile(i){
+ const x=readerList[i]
+ form('Editar permisos · '+esc(x.login),profileFields(x)+'<small class="wide">Se cerrarán las sesiones de esta cuenta.</small>',async d=>{
+ try{await manage({...accessData(d),modify:x.uid,name:x.login,org:x.org});$('modal').close();team();notify('Permisos actualizados')}
+ catch(e){$('error').textContent=e.message}
+ });chooseProfile()
+}
+function openInbox(){location.href='/equipo?org='+encodeURIComponent(a.id)}
+async function assignments(id){
+ if(!remote)return
+ const org=a.id,sel=$('assignedUser')
+ try{
+ const result=await fetch('/access')
+ if(!result.ok)throw Error()
+ const {accounts}=await result.json()
+ if(org!==a.id||sel!==$('assignedUser'))return
+ const choices=accounts.filter(x=>x.org===org&&x.role==='Colaborador'&&(!x.sites.length||x.sites.includes(site))&&x.expiry>=today())
+ sel.innerHTML=opts([['','Sin asignar'],...choices.map(x=>[x.uid,x.person[0]+' · '+x.login]),...(id&&!choices.some(x=>x.uid===id)?[[id,'Asignación anterior sin acceso']]:[])],id)
+ }catch{notify('No se pudo cargar la lista de colaboradores.')}
 }

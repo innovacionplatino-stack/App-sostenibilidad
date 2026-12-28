@@ -1,5 +1,5 @@
 # ESG 4000
-Panel de sostenibilidad en español para un administrador. Empresas y contratos, indicadores con metas, registro de actividades GEI, diagnóstico, informe imprimible y exportación CSV y JSON.
+Panel de sostenibilidad en español para equipos de trabajo. Empresas y contratos, indicadores con metas, registro de actividades GEI, diagnóstico, informe imprimible y exportación CSV y JSON.
 
 ## Despliegue privado
 1. Usar Dockerfile o ejecutar con Bun y Python 3. Configurar ESG_HASH con el hash Argon2id de una contraseña propia, generado con Bun.password.hash. No registrar contraseñas en el repositorio.
@@ -17,7 +17,19 @@ El motor de dist/method.js calcula un índice provisional por perfil. Cada dimen
 Ejecutar node tests/engine.cjs para probar umbrales y bloqueos. El test usa una muestra sintética si no se ha instalado la matriz privada. El banco completo activa también las pruebas de perfiles y conteos.
 
 ## Portal y panel ejecutivo
-El acceso de administración conserva su contraseña. Para dar lectura a un tercero, seleccionar su empresa y abrir Usuarios > Crear usuario. La vista Consulta expone únicamente emisiones agregadas e indicadores anuales de todos sus contratos. El administrador define usuario y vencimiento, escribe una clave de 12 a 180 caracteres o genera una y la entrega por un canal privado. Desde Usuarios puede cambiarla e invalidar las sesiones de esa cuenta. La revocación corta futuras lecturas, sin retirar copias ya descargadas. Las cuentas y eventos de acceso residen en SQLite y no se incluyen en la copia JSON de indicadores.
+El administrador entra como **admin** con su contraseña habitual. Selecciona primero la empresa. En **Usuarios → Crear usuario** asigna un perfil, una clave de 12 a 180 caracteres y un vencimiento. **Usuarios → Permisos** permite actualizar una cuenta existente y cierra sus sesiones. Comparte el acceso por un canal privado.
+
+- **Consulta** permite leer los resultados del ámbito asignado e imprimir el resumen. Las cuentas anteriores mantienen este perfil.
+- **Colaborador** puede guardar borradores y enviar datos desde **Mi trabajo → Nueva entrega**. Para restringir el acceso, desmarca la opción de toda la empresa y marca los contratos autorizados. Para delegar una acción, edítala en Plan de mejora y selecciona la cuenta que registrará avances.
+- **Supervisor** trabaja en toda la empresa asignada. Puede revisar las entregas de otros usuarios y proponer indicadores y metas. Otro supervisor o el administrador debe validar sus propias entregas.
+- **Administrador** revisa desde Inicio → Revisar entregas. Los cambios que realiza directamente en el panel administrativo se aplican de inmediato.
+
+Las cargas del equipo solo afectan los resultados al aprobarse. Quien rechaza debe escribir un motivo. El autor puede corregir y reenviar una nueva entrega conservando el rechazo original. Los adjuntos admitidos son PDF, JPG y PNG de hasta 2 MB. El avance al 100 % queda en revisión para validar el cierre del plan.
+
+La copia JSON del panel incluye los registros aprobados. Para conservar además cuentas, permisos, historial, borradores, adjuntos y decisiones, respalda la base SQLite completa del volumen. La revocación impide el acceso futuro y las copias ya descargadas permanecen en poder de sus destinatarios.
+
+Prueba los permisos y la aprobación con `node tests/team.cjs` en Node 24 usando SQLite en memoria.
+
 La pantalla Registros admite una plantilla CSV de hasta 1.000 registros. Usa UTF-8, delimitador punto y coma y fecha AAAA-MM-DD. El importador rechaza el lote si detecta errores o duplicados.
 La versión HTML autónoma es monousuario. Las cuentas y el portal funcionan solo en el servidor.
 

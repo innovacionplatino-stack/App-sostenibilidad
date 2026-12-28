@@ -40,8 +40,9 @@ function creditView(row){
  const t=row.audit
  if(!t)return '<small class="noCredit">Sin autor registrado</small>'
  const stamp=s=>new Date(s).toLocaleString('es-CL',{timeZone:'America/Santiago'})
+ const reviewed=z=>z.reviewer?'<small>Cuenta · '+esc(z.login)+' · Aprobó '+esc(z.reviewer.login)+' · '+esc(stamp(z.approved))+'</small>':''
  const block=(label,p,date)=>`<p><b>${label}</b> · ${p?esc(p.join(' · ')):'Sin identificar'}${date?'<br>'+esc(stamp(date)):''}</p>`
- return `<details class="credits"><summary>${esc(t.creator?.[0]||'Sin autor registrado')}${t.person&&t.person[0]!==t.creator?.[0]?' · Carga: '+esc(t.person[0]):''}</summary>${block('Creación',t.creator)}${block('Carga '+esc(t.origin),t.person,t.date)}${(t.edits||[]).map(x=>block('Edición',x.person,x.date)).join('')}<small>Identidad declarada · Hora de Chile</small></details>`
+ return `<details class="credits"><summary>${esc(t.creator?.[0]||'Sin autor registrado')}${t.person&&t.person[0]!==t.creator?.[0]?' · Carga: '+esc(t.person[0]):''}</summary>${block('Creación',t.creator)}${block('Carga '+esc(t.origin),t.person,t.date)}${reviewed(t)}${(t.edits||[]).map(x=>block(x.kind||'Edición',x.person,x.date)+reviewed(x)).join('')}<small>${t.login?'Cuenta identificada':'Identidad declarada'} · Hora de Chile</small></details>`
 }
 
 

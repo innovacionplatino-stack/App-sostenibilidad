@@ -23,7 +23,7 @@ async function run(){
  assert.equal(data.reviews[0].answered,1)
  assert.equal(data.reviews[1].answered,1)
  assert.equal(data.reviews[0].finished,1)
- const env={window:{addEventListener(){}},Option:class{},year:{replaceChildren(){}},result:{},reviews:{},nameOrg:{},fetch:()=>get('/summary')}
+ const env={document:{getElementById:()=>({})},window:{addEventListener(){}},Option:class{},year:{replaceChildren(){}},result:{},reviews:{},nameOrg:{},fetch:()=>get('/summary')}
  await vm.runInNewContext(script,env)
  assert.equal(env.year.hidden,empty)
  assert.match(env.result.innerHTML,/Agua/)
