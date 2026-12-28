@@ -80,3 +80,26 @@ button[aria-pressed=true]{border-color:#008064;background:#e3f7ee;color:#005641;
 .ccSumTitle{font-size:12px;color:#4b6663}.ccSumTotal{background:#e6f6ef;color:#055849;border-bottom:0}
 .ccLedger p{margin:8px 0 0}.ccLedger p button{margin-left:auto}
 @media(max-width:600px){.ccSumRow{font-size:12px;padding:10px 2px;gap:5px;grid-template-columns:minmax(0,1fr) 74px 56px}.ccSumTitle{font-size:11px}.ccSumRow small{font-size:11px}}
+
+.focusQ .choices .yes{--ink:#11653b;--tint:#e6f8ed;--edge:#69bb8a}
+.focusQ .choices .no{--ink:#ad2733;--tint:#fff0f1;--edge:#ef949c}
+.focusQ .choices .na{--ink:#a34408;--tint:#fff2de;--edge:#f0a451}
+.focusQ .choices button.answer:not(.scale){color:var(--ink);background:var(--tint);border:1px solid var(--edge);justify-content:center;flex-direction:row}
+.focusQ .choices button.answer:not(.scale):hover{box-shadow:inset 0 0 0 1px var(--ink)}
+.focusQ .choices button.answer:not(.scale)[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.focusQ .choices button.answer:not(.scale)[aria-pressed=true]:before{content:"✓ "}
+button.blueInfo{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:5px;min-width:26px;width:26px;height:26px;min-height:26px;border-radius:50%;border:0;background:#1762bd;color:white;padding:0;font:bold italic 18px Georgia}
+button.blueInfo:hover{background:#103e84}
+.explain,.howPlan,.credits{line-height:1.55;white-space:normal;overflow-wrap:anywhere}
+.explain li,.howPlan li{margin-bottom:8px}
+.credits,.howPlan,.auditForm{background:#f1f7f7;border-radius:10px;padding:12px;margin:10px 0;font-size:14px;min-width:0}
+.credits{min-width:140px;max-width:310px}
+.credits summary,.auditForm summary,.howPlan summary{cursor:pointer;font-weight:650;color:#075c54}
+.credits p{margin:6px 0}
+.noCredit{display:block;color:#58696b}
+.auditForm fieldset{min-width:0;padding:10px;border:1px solid #cbdadd}
+.auditForm fieldset[hidden]{display:none}
+.auditForm .ccToggle{display:flex;align-items:center;flex-direction:row;gap:10px;margin:12px 0}
+.auditForm input[type=checkbox]{width:18px;height:18px}
+textarea[name=procedure]{width:100%;font:inherit;line-height:1.45;padding:10px;border:1px solid #bccdcc;border-radius:9px;resize:vertical}
+@media(max-width:640px){.auditForm .formgrid{grid-template-columns:1fr}}

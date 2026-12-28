@@ -194,8 +194,8 @@ function diagnosis(){
  if(!q)return menu+'<p>No quedan preguntas con estos filtros.</p>'+btn('Ver resultados','go(8)')+'</section>'
  let answers=q[3].includes('Likert')?['1','2','3','4','5']:['Sí','No']
  if(!critical.has(q[0]))answers.push('No aplica')
- return menu+`<div class="focusQ" aria-label="${esc(q[0])}" tabindex="-1"><div class="line"><b>${axis(q[1])} · ${esc(q[5])}</b>${pill(q[0]+' · '+(q[4]==='General'?'Común':q[4]),'gray')}</div><h2>${esc(q[2])}</h2>
- <div class="choices">${answers.map((v,i)=>`<button aria-pressed="${v===raw}" onclick="markAnswer('${v}')">${v}${+v?'<small>'+['Inicial','Básica','Implementada','Gestionada','Optimizada'][i]+'</small>':''}</button>`).join('')}</div>
+ return menu+`<div class="focusQ" aria-label="${esc(q[0])}" tabindex="-1"><div class="line"><b>${axis(q[1])} · ${esc(q[5])}</b>${pill(q[0]+' · '+(q[4]==='General'?'Común':q[4]),'gray')}</div><h2>${esc(q[2])} ${helpIcon(bank.indexOf(q))}</h2>
+ <div class="choices">${answers.map((v,i)=>`<button class="answer ${v==='Sí'?'yes':v==='No'?'no':v==='No aplica'?'na':'scale'}" aria-pressed="${v===raw}"  onclick="markAnswer('${v}')">${v}${+v?'<small>'+['Inicial','Básica','Implementada','Gestionada','Optimizada'][i]+'</small>':''}</button>`).join('')}</div>
  <div class="line">${reviewFields(q)}${raw?btn('Eliminar respuesta','markAnswer(null)','trash','ghost danger'):'<small>Elige una respuesta para guardarla.</small>'}</div></div>
  <div class="line">${cursor?btn('Anterior','stepTo(cursor-1)'):'<span></span>'}<select aria-label="Ir a pregunta" onchange="stepTo(+this.value)">${opts(qs.map((x,i)=>[i,(i+1)+' de '+qs.length+' · '+x[0]+(assessment().answers[x[0]]?' ✓':'')]),cursor)}</select>${cursor+1<qs.length?btn('Siguiente','stepTo(cursor+1)','arrow-right','primary'):btn('Ver resultados','go(8)','','primary')}</div><p>${storageNote()}</p></section>`
 }
@@ -266,7 +266,7 @@ function indicators(){
  <small>${esc(m.agg)} del período</small><div class="reading">${num(v)} <small>${esc(m.unit)}</small></div>
  ${meter(m)}
  <p>${v==null?'Agrega una medición para comparar.':gap===0?'Meta exacta':(ok?'Margen a favor':limit?'Exceso':'Faltan')+' · '+num(+gap.toFixed(4))+' '+(m.unit==='%'?'puntos porcentuales':esc(m.unit))}</p>
- <small>Responsable · ${esc(m.owner||'Sin asignar')}</small><div class="row">${btn('Medir','record(null,false,'+i+')','plus','primary')}${btn('Ver detalle','detail('+i+')')}${btn('','indicator('+i+')','pencil','ghost')}${btn('','dropMetric('+i+')','trash','ghost danger')}</div></section>`
+ <small>Responsable · ${esc(m.owner||'Sin asignar')}</small>${creditView(m)}<div class="row">${btn('Medir','record(null,false,'+i+')','plus','primary')}${btn('Ver detalle','detail('+i+')')}${btn('','indicator('+i+')','pencil','ghost')}${btn('','dropMetric('+i+')','trash','ghost danger')}</div></section>`
  }).join('')||'<p>No hay indicadores con estos filtros.</p>'}</div>`
 }
 function clearQuiz(){

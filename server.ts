@@ -36,6 +36,10 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
  let sid=req.headers.get('cookie')?.match(/(?:^|; )esg=([a-f0-9-]+)/)?.[1]
  let session=sessions.get(sid),authed=session?.until>Date.now()
  if(path==='/'&&!post)return reply(authed?(session.uid?portal:html):login,200,'text/html')
+ if(path==='/logout'&&post){
+  sessions.delete(sid)
+  return reply('ok',200,'text/plain',{'Set-Cookie':'esg=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'+(prod?'; Secure':'')})
+ }
  let body
  try{if(post)body=await req.json()}catch{return reply('',400)}
  if(post&&(path==='/login'||(path==='/password'&&authed&&!session.uid))){
@@ -56,7 +60,7 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
  return reply('ok',200,'text/plain',{'Set-Cookie':'esg='+key+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800'+(prod?'; Secure':'')})
  }
  if(!authed)return reply('',401)
-  if(path==='/logout'&&post){sessions.delete(sid);return reply('ok')}
+
  if(session.uid){
   const account=db.query('select login,org,expiry from readers where uid=?').get(session.uid)
   if(!account||account.expiry<nowDay()){sessions.delete(sid);return reply('',401)}

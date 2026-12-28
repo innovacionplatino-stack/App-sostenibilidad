@@ -1,10 +1,10 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict')
 const dom={},document={addEventListener(){},getElementById:id=>dom[id]??={}}
-const code=['icons','method','console','workspace','carbon','progress','report','app'].map(f=>fs.readFileSync('dist/'+f+'.js','utf8')).join('\n').split('start().catch')[0]
+const code=['icons','method','console','workspace','guidance','carbon','progress','report','app'].map(f=>fs.readFileSync('dist/'+f+'.js','utf8')).join('\n').split('start().catch')[0]
 vm.runInNewContext('const bank=[];\n'+code+`
 data=seed();a=data.orgs[0];page=2;site=a.sites[0]
 let submit,body
-form=(title,html,fn)=>{submit=fn;body=html}
+form=(title,html,fn)=>{submit=d=>fn({op0:'Tester',op1:'Jefe',op2:'Unidad',op3:'Equipo',...d});body=html}
 save=()=>{}
 showPanel=(title,html)=>body=html
 const original=JSON.stringify(a.rows)
@@ -23,6 +23,17 @@ assert(dom.calc.textContent.includes('0,02'))
 assert(!submit({pick,unit:'kWh',factor:'0.2',source:'Prueba 2026',date:period+'-12-15',ref:'Factura',site,value:'100'}))
 const r=a.rows.at(-1)
 assert.equal(co2(r),0.02)
+assert.equal(r.audit.person[0],'Tester')
+let example
+creditedForm(null,'CSV','',d=>{example=d})
+submit({creator0:'Ana',creator1:'Analista',creator2:'Red',creator3:'Operaciones'})
+assert.equal(example.audit.origin,'CSV')
+creditedForm(example,'Editar','',d=>{example=d})
+submit({op0:'Otra persona'})
+assert.equal(example.audit.creator[0],'Ana')
+assert.equal(example.audit.person[0],'Tester')
+assert.equal(example.audit.edits[0].person[0],'Otra persona')
+assert.equal(creditExport(example).length,creditHeaders.length)
 assert.equal(r.category,'Red eléctrica')
 assert.equal(r.subcategory,'Oficina')
 categoryForm(index)
@@ -73,4 +84,4 @@ a.rows=[['Generadores propios',1,2],['Electricidad',30537,0.24],['Transporte ext
 showCarbonSum()
 assert(body.includes('9,96176')&&body.includes('9,9618'))
 console.log('OK · catálogo, cálculo, historial, metas y comparaciones')
-`,{dom,assert,console,crypto,window:{},document,confirm:()=>true})
+`,{dom,assert,console,crypto,window:{addEventListener(){}},document,confirm:()=>true})

@@ -69,9 +69,9 @@ function metricsTable(ms){
  }))
 }
 function recordsTable(rr,c=false){
- return table((page===3?'<input type="checkbox" id="pickAll" aria-label="Seleccionar todos" onchange="toggleRows(this.checked)">|':'')+'Fecha|Contrato|Concepto|Cantidad|'+(c?'Alcance|Factor|tCO₂e|Fuente del factor|':'')+'Referencia|Acciones',rr.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>{
+ return table((page===3?'<input type="checkbox" id="pickAll" aria-label="Seleccionar todos" onchange="toggleRows(this.checked)">|':'')+'Fecha|Contrato|Concepto|Cantidad|'+(c?'Alcance|Factor|tCO₂e|Fuente del factor|':'')+'Referencia|Autoría|Acciones',rr.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>{
  let i=a.rows.indexOf(r)
- return `<tr>${page===3?'<td><input class="pick" type="checkbox" aria-label="Seleccionar registro '+(i+1)+'" value="'+i+'" onchange="countRows()"></td>':''}<td>${esc(r.date)}</td><td>${esc(r.site)}</td><td>${esc(r.name||metric(r.metric)?.name)}</td><td>${num(r.value)} ${esc(r.unit||metric(r.metric)?.unit)}</td>${c?'<td>'+r.scope+'</td><td>'+num(r.factor)+'</td><td>'+num(co2(r))+'</td><td>'+esc(r.source)+'</td>':''}<td class="wrap">${esc(r.ref)}</td><td>${btn('','record('+i+')','pencil','ghost')}${btn('','dropRow('+i+')','trash','ghost danger')}</td></tr>`
+ return `<tr>${page===3?'<td><input class="pick" type="checkbox" aria-label="Seleccionar registro '+(i+1)+'" value="'+i+'" onchange="countRows()"></td>':''}<td>${esc(r.date)}</td><td>${esc(r.site)}</td><td>${esc(r.name||metric(r.metric)?.name)}</td><td>${num(r.value)} ${esc(r.unit||metric(r.metric)?.unit)}</td>${c?'<td>'+r.scope+'</td><td>'+num(r.factor)+'</td><td>'+num(co2(r))+'</td><td>'+esc(r.source)+'</td>':''}<td class="wrap">${esc(r.ref)}</td><td class="wrap">${creditView(r)}</td><td>${btn('','record('+i+')','pencil','ghost')}${btn('','dropRow('+i+')','trash','ghost danger')}</td></tr>`
  }))
 }
 function records(){return `<section class="panel"><div class="line">${btn('Importar CSV','importStart()','upload')}<input placeholder="Buscar por concepto o referencia" value="${esc(search)}" oninput="search=this.value;filterRecords()" style="width:300px">${btn('Registrar emisión','record(null,true)','cloud')}</div><div id="records">${filtered()}</div></section>`}
@@ -87,7 +87,7 @@ function form(t,body,submit){
 }
 function indicator(i){
  let m=a.metrics[i]||{},locked=!!m.id&&(hasRemoved(m.id)||data.bin?.some(x=>x.orgId===a.id&&x.rows.some(r=>r.metric===m.id)))||a.rows.some(r=>r.metric&&r.metric===m.id)
- form(m.id?'Editar indicador':'Nuevo indicador',field('Nombre','name',m.name,'text',true)+field('¿Qué mide?','description',m.id?meaning(m):'','text',true)+componentField(m)+field('Unidad','unit',m.unit,'text',false,locked?'readonly':'placeholder="m³, %, horas…"')+field('Meta','goal',m.goal,'number')+field('Dirección','dir',m.dir,[['≤','Máximo (≤)'],['≥','Mínimo (≥)']])+field('Agregación','agg',m.agg,['Suma','Promedio'])+field('Responsable','owner',m.owner||'Administración'),d=>{
+ creditedForm(m.id?m:null,m.id?'Editar indicador':'Nuevo indicador',field('Nombre','name',m.name,'text',true)+field('¿Qué mide?','description',m.id?meaning(m):'','text',true)+componentField(m)+field('Unidad','unit',m.unit,'text',false,locked?'readonly':'placeholder="m³, %, horas…"')+field('Meta','goal',m.goal,'number')+field('Dirección','dir',m.dir,[['≤','Máximo (≤)'],['≥','Mínimo (≥)']])+field('Agregación','agg',m.agg,['Suma','Promedio'])+field('Responsable','owner',m.owner||'Administración'),d=>{
  if(a.metrics.some(x=>x!==m&&x.name.toLowerCase()===d.name.toLowerCase()))return 'Este indicador ya existe.'
  if(d.component)d.dim=axis(d.component);d.goal=+d.goal;d.id=m.id||uid();if(m.id)a.metrics[i]=d;else a.metrics.push(d);dim='';save('Indicador guardado')
  })
@@ -99,7 +99,7 @@ function record(i=null,c=false,pre=null){
  if(!a.metrics.length)return indicator()
  const date=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})
  let def=date.startsWith(period)?date:period+(period.length===4?'-01':'')+'-01'
- form('Medición de indicador',(!r.id?'<div class="row wide"><button type="button" onclick="record(null,true)">Registrar emisión</button></div>':'')+field('Fecha','date',r.date||def,'date',false,'min="1900-01-01" max="2200-12-31"')+field('Contrato','site',r.site||site,a.sites)+field('Indicador','metric',r.metric||a.metrics[pre]?.id,a.metrics.map(m=>[m.id,m.name+' ('+m.unit+')']),true)+field('Valor','value',r.value,'number',true)+field('Documento de referencia o folio','ref',r.ref,'text',true),d=>{
+ creditedForm(r.id?r:null,'Medición de indicador',(!r.id?'<div class="row wide"><button type="button" onclick="record(null,true)">Registrar emisión</button></div>':'')+field('Fecha','date',r.date||def,'date',false,'min="1900-01-01" max="2200-12-31"')+field('Contrato','site',r.site||site,a.sites)+field('Indicador','metric',r.metric||a.metrics[pre]?.id,a.metrics.map(m=>[m.id,m.name+' ('+m.unit+')']),true)+field('Valor','value',r.value,'number',true)+field('Documento de referencia o folio','ref',r.ref,'text',true),d=>{
  d.id=r.id||uid();d.value=+d.value;
  if(a.rows.some(x=>x!==r&&x.date===d.date&&x.ref===d.ref&&x.site===d.site&&x.metric===d.metric&&x.name===d.name))return 'Ya existe un registro con este concepto, fecha, contrato y folio.'
  if(r.id)a.rows[i]=d;else a.rows.push(d);if(!d.date.startsWith(period))period=d.date.slice(0,4);if(site)site=d.site;search='';save('Registro guardado')
@@ -131,7 +131,7 @@ function normBanner(){
 function normPage(){
  return normGuide()+normBanner()+methodNote()+`<section class="panel"><h2>Cómo se aplica</h2><p>Selecciona un componente para revisar sus criterios. En el diagnóstico puedes responder el bloque general y el de tu sector. Los indicadores miden el desempeño del período. El perfil define qué preguntas se incluyen en la evaluación seleccionada.</p><p>Los códigos se leen de izquierda a derecha. Por ejemplo, ESG 4000 · C6 · P001 identifica la norma, el componente y la pregunta. La cobertura incluye las respuestas «No aplica» y se presenta por separado del cumplimiento de metas.</p><div class="row filters"><select aria-label="Dimensión de la norma" onchange="dim=this.value;render()">${opts([['','Todas las dimensiones'],...dims],dim)}</select>${btn('Exportar matriz','matrixCSV()','download')}</div>${table('Código|Componente|Dimensión|Respondidas|Indicadores|Acción',components.map(([c,t],i)=>{
   let qs=evaluate(assessment()).items.filter(x=>x.c===c).map(x=>x.q)
-  return !qs.length||dim&&dim!==axis(c)?'':`<tr><td>${pill(c)}</td><td class="wrap"><b>${esc(t)}</b></td><td>${axis(c)}</td><td>${doneCount(qs)} / ${qs.length}</td><td>${a.metrics.filter(m=>componentOf(m)===c).length}</td><td>${btn('Evaluar','jumpComponent('+i+')','arrow-right','ghost')}</td></tr>`
+  return !qs.length||dim&&dim!==axis(c)?'':`<tr><td>${pill(c)} ${helpIcon(i,true)}</td><td class="wrap"><b>${esc(t)}</b></td><td>${axis(c)}</td><td>${doneCount(qs)} / ${qs.length}</td><td>${a.metrics.filter(m=>componentOf(m)===c).length}</td><td>${btn('Evaluar','jumpComponent('+i+')','arrow-right','ghost')}</td></tr>`
  }))}</section>`
 }
 function resetFilters(){cursor=0;area=component='';sector='Perfil';onlyOpen=false;render()}
@@ -148,11 +148,11 @@ function download(name,text,type='text/csv;charset=utf-8'){
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }
 function csv(name,rows){download(name+'.csv','\uFEFF'+rows.map(r=>r.map(v=>'"'+(typeof v==='number'?String(v).replace('.',','):String(v??'').replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""'))+'"').join(';')).join('\r\n'))}
-function exportRows(){csv('Registros-'+period,[['Empresa','Norma','Componente','Contrato','Fecha','Concepto','Cantidad','Unidad','Alcance','Factor kgCO2e/unidad','Fuente','tCO2e','Referencia','Categoría','Subcategoría'],...rows().map(r=>[a.name,normName,r.scope?'C41':componentOf(metric(r.metric)),r.site,r.date,r.name||metric(r.metric).name,r.value,r.unit||metric(r.metric).unit,r.scope,r.factor,r.source,r.scope?co2(r):'',r.ref,r.category,r.subcategory])])}
-function exportMetrics(){csv('Resultados-'+period,[['Empresa','Norma','Código','Componente','Contrato','Período','Indicador','Dimensión','Agregación','Resultado','Unidad','Criterio','Meta','Responsable'],...a.metrics.map(m=>[a.name,normName,componentOf(m),componentName(componentOf(m)),site||'Todos',period,m.name,m.dim,m.agg,value(m),m.unit,m.dir,m.goal,m.owner])])}
+function exportRows(){csv('Registros-'+period,[['Empresa','Norma','Componente','Contrato','Fecha','Concepto','Cantidad','Unidad','Alcance','Factor kgCO2e/unidad','Fuente','tCO2e','Referencia','Categoría','Subcategoría',...creditHeaders],...rows().map(r=>[a.name,normName,r.scope?'C41':componentOf(metric(r.metric)),r.site,r.date,r.name||metric(r.metric).name,r.value,r.unit||metric(r.metric).unit,r.scope,r.factor,r.source,r.scope?co2(r):'',r.ref,r.category,r.subcategory,...creditExport(r)])])}
+function exportMetrics(){csv('Resultados-'+period,[['Empresa','Norma','Código','Componente','Contrato','Período','Indicador','Dimensión','Agregación','Resultado','Unidad','Criterio','Meta','Responsable',...creditHeaders],...a.metrics.map(m=>[a.name,normName,componentOf(m),componentName(componentOf(m)),site||'Todos',period,m.name,m.dim,m.agg,value(m),m.unit,m.dir,m.goal,m.owner,...creditExport(m)])])}
 function report(){return `<section class="panel"><h2>${esc(a.name)} · ${esc(site||'Todos los contratos')} · ${period}</h2><p>${a.demo?'Datos simulados. ':''}Informe interno sin verificación externa. El PDF reúne el diagnóstico actual, las mediciones del período, el plan, la carta Gantt y la norma con sus criterios. Los archivos CSV incluyen el detalle para Excel.</p><div class="row">${btn('Resumen PDF','fullPDF(true)','download')+btn('Indicadores CSV','exportMetrics()','download')}${btn('Registros CSV','exportRows()','download')}${btn('Evaluación CSV','exportEvaluation()','download')+btn('Plan CSV','planCSV()','download')}</div></section>`+dashboard()+scorePanel(evaluate(assessment()))+table('Alcance|Actividades|Emisiones (tCO₂e)',[1,2,3].map(i=>{let x=carbon().filter(r=>r.scope===i);return `<tr><td>${i}</td><td>${x.length}</td><td>${x.length?num(sum(x,co2)):'Sin datos'}</td></tr>`}))}
 function backup(){download('ESG4000-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data),'application/json')}
-function account(){return `<section class="panel"><h2>Administración de datos</h2><p>${storageNote()}</p><p>La copia JSON incluye todas las empresas, indicadores, respuestas y mediciones. Al restaurar se agregan copias de las empresas, sin borrar las existentes.</p><div class="row">${btn('Crear respaldo','backup()','download')}<label>Importar respaldo JSON<input type="file" accept=".json" onchange="restore(this)"></label></div></section>${remote?'<section class="panel"><div class="line"><h2>Acceso privado</h2>'+btn('Cambiar contraseña','changePass()')+btn('Cerrar sesión','logout()')+'</div></section>':''}`}
+function account(){return profileCard()+`<section class="panel"><h2>Administración de datos</h2><p>${storageNote()}</p><p>La copia JSON incluye todas las empresas, indicadores, respuestas y mediciones. Al restaurar se agregan copias de las empresas, sin borrar las existentes.</p><div class="row">${btn('Crear respaldo','backup()','download')}<label>Importar respaldo JSON<input type="file" accept=".json" onchange="restore(this)"></label></div></section>${remote?'<section class="panel"><div class="line"><h2>Acceso privado</h2>'+btn('Cambiar contraseña','changePass()')+btn('Cerrar sesión','logout()')+'</div></section>':''}`}
 async function restore(el){
  try{
  let obj=JSON.parse(await el.files[0].text())
@@ -168,7 +168,12 @@ async function restore(el){
  data.bin??=[];data.bin.push(...(obj.bin||[]));data.orgs.push(...obj.orgs);a=obj.orgs[0]||a;site='';save('Respaldo importado')}
  }catch{notify('El archivo no es un respaldo válido de ESG 4000.')}
 }
-async function logout(){await fetch('/logout',{method:'POST',headers:{'Content-Type':'application/json'}});location.reload()}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+async function logout(){try{
+ const r=await fetch('/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+ if(!r.ok&&r.status!==401)throw Error()
+ location.replace('/')
+ }catch{alert('No se pudo cerrar la sesión. Comprueba tu conexión y vuelve a intentarlo.')}}
 function changePass(){form('Cambiar contraseña',field('Contraseña actual','old','','password',true)+field('Nueva contraseña (mínimo 12 caracteres)','next','','password',true,'minlength="12"'),async d=>{
  let r=await fetch('/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
  if(r.ok)location.reload();else $('error').textContent='Revisa la contraseña actual y la nueva.'

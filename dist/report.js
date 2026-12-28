@@ -211,6 +211,7 @@ function fullPDF(brief=false){
  const notes=[['Plan',t.group],['Motivo',t.reason],['Requisito',t.objective],['Objetivo',t.target],['Recursos',t.resources],['Siguiente paso',t.next],['Evidencia',t.close]].filter(z=>z[1])
  if(proposed&&tasks.every(v=>v.group===tasks[0].group))notes.shift()
  if(!proposed)notes.push(['Avance','Real '+t.progress+' %   /   Previsto '+t.expected+' %   /   Diferencia '+(t.progress-t.expected)+' puntos porcentuales'])
+ procedureSteps(t).forEach((line,i)=>notes.push(['Paso '+(i+1),line]))
  const body=notes.map(([k,v])=>[k,wrap(v,403,9)])
  const name=wrap(t.task,454,10,true)
  const height=38+name.length*12+body.reduce((s,z)=>s+z[1].length*12+4,0)
@@ -219,7 +220,7 @@ function fullPDF(brief=false){
  textAt(48,y+5,codeOf(t,i),9,true,green)
  name.forEach((l,j)=>textAt(91,y+5+j*12,l,10,true))
  y+=name.length*12+19
- for(const [k,lines] of body){textAt(48,y,k,8.5,true,grey);for(const l of lines){textAt(143,y,l,9);y+=12}y+=4}
+ for(const [k,lines] of body){room(16+12*lines.length);textAt(48,y,k,8.5,true,grey);for(const l of lines){textAt(143,y,l,9);y+=12}y+=4}
  y+=8
  }
  const logs=tasks.flatMap((t,i)=>(t.logs||[]).map(l=>[codeOf(t,i),date(l.date),l.state+' · '+l.progress+' %',l.owner+' · '+date(l.start)+' al '+date(l.due),[l.note,l.next,l.close].filter(Boolean).join(' · ')]))

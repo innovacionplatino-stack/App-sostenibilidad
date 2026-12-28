@@ -5,7 +5,12 @@
 <script>
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const num=v=>v==null?'—':v.toLocaleString('es-CL',{maximumFractionDigits:3})
-async function exit(){await fetch('/logout',{method:'POST',headers:{'Content-Type':'application/json'}});location.reload()}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+async function exit(){try{
+ const r=await fetch('/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+ if(!r.ok&&r.status!==401)throw Error()
+ location.replace('/')
+ }catch{alert('No se pudo cerrar la sesión. Comprueba tu conexión y vuelve a intentarlo.')}}
 let data
 function render(){
  const d=data.years[year.value]

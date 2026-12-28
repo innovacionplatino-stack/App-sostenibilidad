@@ -61,7 +61,7 @@ function carbonEntry(i){
  const r=a.rows[i]||{},all=carbonCatalog(),allowed=all.filter(x=>scopeOn(x.scope))
  const start=today().startsWith(period)?today():period+(period.length===4?'-01':'')+'-01'
  const old=!!r.id
- form(old?'Editar actividad':'Registrar actividad',
+ creditedForm(old?r:null,old?'Editar actividad':'Registrar actividad',
  field('¿Qué consumiste o contrataste?','pick',old?'keep':'',[...(old?[['keep',r.name+' · registro original']]:[['','Selecciona una actividad']]),...allowed.map(x=>[x.id,catLabel(x,all)]),['other','Otra actividad…']],true,'onchange="carbonPick()"')+
  '<div id="carbonInputs" class="wide"></div>'+
  field('Fecha','date',r.date||start,'date',false,'min="1900-01-01" max="2200-12-31"')+field('Contrato','site',r.site||site,a.sites)+
@@ -70,7 +70,7 @@ function carbonEntry(i){
  const cat=all.find(c=>c.id===d.pick),parent=all.find(c=>c.id===cat?.parent)
  const scope=cat?.scope||(d.pick==='keep'?r.scope:+d.scope)
  const name=cat?.name||(d.pick==='keep'?r.name:d.activity)
- const row={id:r.id||uid(),date:d.date,site:d.site,name,scope,value:+d.value,unit:d.unit,factor:+d.factor,source:d.source,ref:d.ref,
+ const row={audit:d.audit,id:r.id||uid(),date:d.date,site:d.site,name,scope,value:+d.value,unit:d.unit,factor:+d.factor,source:d.source,ref:d.ref,
  category:d.pick==='keep'?r.category:parent?.name||name,subcategory:d.pick==='keep'?r.subcategory:parent?name:''}
  if(!name||!scope||!Number.isFinite(co2(row))||row.value<0||row.factor<0)return 'Revisa los datos de consumo.'
  if(a.rows.some(x=>x!==r&&x.date===row.date&&x.site===row.site&&x.ref===row.ref&&x.name===name))return 'Ya existe una actividad con ese folio en la misma fecha y contrato.'
@@ -114,7 +114,7 @@ function carbonGoal(){
  const goals=assessment().carbonGoals||{},g=goals[period]||{}
  const prev=atPeriod(prior(period)).filter(x=>x.scope),priorValue=sum(prev,co2)
  const optional=(t,k,v)=>field(t,k,v,'number',false,'min="0"').replace(' required','')
- form('Meta e intensidad',`<p class="wide">${esc(a.name)} · ${esc(scopeName())} · ${period}. Completa solo lo que necesites.${prev.length?' Como referencia, en '+prior(period)+' se registraron '+num(priorValue)+' tCO₂e.':''}</p>`+
+ creditedForm(goals[period],'Meta e intensidad',`<p class="wide">${esc(a.name)} · ${esc(scopeName())} · ${period}. Completa solo lo que necesites.${prev.length?' Como referencia, en '+prior(period)+' se registraron '+num(priorValue)+' tCO₂e.':''}</p>`+
  optional('Emisiones base (tCO₂e)','base',g.base)+optional('Reducción deseada (%)','reduction',g.reduction)+optionalJobField('Período de referencia','baseline',g.baseline)+
  '<p class="wide">Para comparar por unidad, ingresa la producción o el número de trabajadores de este período.</p>'+
  optional('Cantidad de unidades','amount',g.amount)+field('Unidad','kind',g.kind||'tonelada producida',['tonelada producida','trabajador','unidad producida','otra'])+optionalJobField('Nombre de la unidad si elegiste otra','custom',g.custom)+
@@ -213,7 +213,7 @@ function footprint(){
  return `<div class="line ccTools"><div class="row">${btn('Comparar','carbonAnalysis()','chart-no-axes-combined')}${btn(assessment().carbonGoals?.[period]?'Editar meta':'Definir meta','carbonGoal()','target')}</div>${btn('Configurar','carbonConfig()','settings')}</div>
  <section class="panel ccSummary">
  <div class="ccTotal"><small>Emisiones registradas · ${period}</small><strong>${rr.length?num(total):'Sin datos'}</strong><span>Toneladas de CO₂ equivalente</span>
- <div class="carbonLimit"><b>${status.label}</b><p>${status.note}</p></div></div>
+ <div class="carbonLimit"><b>${status.label}</b><p>${status.note}</p>${g?creditView(g):''}</div></div>
  <div class="ccLedger"><h2>¿Qué suma el total?</h2>
  <div class="ccSumRow ccSumTitle"><span>Fuente</span><span>Toneladas CO₂e</span><span>Del total</span></div>
  ${visible.sort((a,b)=>b.amount-a.amount).map(({n,items,amount,label})=>`<button class="ccSumRow" onclick="scopeView=${n};render();document.getElementById('activities').scrollIntoView({block:'center'})"><span>${esc(items.length===1?items[0].name:scopeTitles[n])}<small>Alcance ${n} · ${items.length===1?num(items[0].value)+' '+esc(items[0].unit):items.length+' actividades'} ${scopeOn(n)?'':'· Desactivado'}</small></span><b>${items.length?num(amount):'Sin datos'}</b><span>${items.length?esc(label):'—'}</span></button>`).join('')}
@@ -223,9 +223,9 @@ function footprint(){
  <section class="panel carbonAdvice"><div><h3>Diagnóstico automático</h3><p>${esc(reading)} ${carbonRead()}</p></div><div><h3>Acción recomendada</h3><p>${esc(action)}</p></div>
  ${g?.amount>0&&rr.length?`<p>Intensidad · ${num(total/g.amount)} tCO₂e por ${esc(g.kind==='otra'?g.custom:g.kind)}</p>`:''}</section>
  <section class="panel" id="activities"><div class="line"><h2>Actividades · ${shown.length}</h2><div class="row"><select aria-label="Filtrar actividades" onchange="scopeView=+this.value;render()">${opts([[0,scopeTitles[0]],...scopeOptions().filter(([n])=>scopeOn(n)||rr.some(x=>x.scope===n))],scopeView)}</select>${btn('Registrar actividad','record(null,true)','plus','primary')}</div></div>
- ${shown.length?table('Fecha|Actividad|Contrato|Consumo|Emisiones|Acciones',shown.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>{
+ ${shown.length?table('Fecha|Actividad|Contrato|Consumo|Emisiones|Autoría|Acciones',shown.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>{
  const i=a.rows.indexOf(r)
- return `<tr><td>${esc(r.date)}</td><td class="wrap"><b>${esc(r.name)}</b><small>Alcance ${r.scope}${r.subcategory?' · '+esc(r.category):''}</small></td><td>${esc(r.site)}</td><td>${num(r.value)} ${esc(r.unit)}</td><td>${num(co2(r))} tCO₂e</td><td>${btn('Detalle','carbonDetail('+i+')','','ghost')}${btn('','record('+i+')','pencil','ghost')}${btn('','dropRow('+i+')','trash','ghost danger')}</td></tr>`
+ return `<tr><td>${esc(r.date)}</td><td class="wrap"><b>${esc(r.name)}</b><small>Alcance ${r.scope}${r.subcategory?' · '+esc(r.category):''}</small></td><td>${esc(r.site)}</td><td>${num(r.value)} ${esc(r.unit)}</td><td>${num(co2(r))} tCO₂e</td><td class="wrap">${creditView(r)}</td><td>${btn('Detalle','carbonDetail('+i+')','','ghost')}${btn('','record('+i+')','pencil','ghost')}${btn('','dropRow('+i+')','trash','ghost danger')}</td></tr>`
  })):'<p>Sin actividades para esta selección. Usa Registrar actividad para comenzar.</p>'}
  <details class="ccDetails"><summary>¿Cómo se calcula?</summary><p>Multiplicamos el consumo por el factor en kilogramos de CO₂ equivalente por unidad y dividimos por 1.000 para obtener toneladas. Los tres alcances siguen la clasificación del GHG Protocol. ${a.demo?'Los factores de ejemplo son simulados.':''}</p></details></section>${monthChart()}`
 }

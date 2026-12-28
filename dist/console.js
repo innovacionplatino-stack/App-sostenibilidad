@@ -183,6 +183,8 @@ async function previewCSV(input){
 function applyCSV(){
  if(!batch.length||pending)return
  const n=batch.length
- a.rows.push(...batch);period=batch[0].date.slice(0,4);site=search='';batch=[];save(n+' registros importados')
+ creditedForm(null,'Autoría de la carga CSV','<p class="wide">Se aplicará a los '+n+' registros. Si hay distintos autores, importa un archivo por autor.</p>',d=>{
+ a.rows.push(...batch.map(r=>({...r,audit:d.audit})));period=batch[0].date.slice(0,4);site=search='';batch=[];save(n+' registros importados')
+ })
 }
 
