@@ -100,7 +100,7 @@ async function team(){
  let {accounts,history}=await res.json()
  if(!$('team'))return
  let list=readerList=accounts.filter(x=>x.org===a.id)
- $('team').innerHTML=`<div class="line"><h2>Portal de consulta · ${esc(a.name)}</h2></div><p>Acceso de lectura a los indicadores y emisiones de todos los años y contratos de esta empresa, consolidados por año. No incluye referencias, respuestas ni archivos internos.</p>
+ $('team').innerHTML=`<div class="line"><h2>Portal de consulta · ${esc(a.name)}</h2></div><p>Acceso de lectura a los indicadores y emisiones de todos los años y contratos de esta empresa, consolidados por año. Incluye el avance del cuestionario y el número de acciones por empresa y contrato. Las respuestas, referencias y archivos internos son privados.</p>
  ${table('Usuario|Vence al finalizar|Estado|Acceso',list.map(x=>`<tr><td>${esc(x.login)}</td><td>${esc(x.expiry)}</td><td>${x.expiry<today()?pill('Vencido','gray'):pill('Activo')}</td><td>${btn('Cambiar clave',"addReader('"+x.uid+"')",'pencil','ghost')}${btn('Revocar',"revoke('"+x.uid+"')",'x','ghost danger')}</td></tr>`))}
  <details style="margin-top:26px"><summary>Actividad reciente de acceso</summary>${table('Fecha y hora local|Usuario|Evento',history.filter(x=>x.org===a.id||!x.org).map(x=>`<tr><td>${new Date(x.stamp).toLocaleString('es-CL')}</td><td>${esc(x.login)}</td><td>${esc(x.action)}</td></tr>`))}</details>`
 }

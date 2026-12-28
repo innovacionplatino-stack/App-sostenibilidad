@@ -13,9 +13,19 @@ db.exec("CREATE TABLE IF NOT EXISTS readers(uid TEXT PRIMARY KEY, login TEXT UNI
 const nowDay=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})
 const log=(name,org,action)=>db.query('INSERT INTO events(stamp,login,org,action) VALUES(?,?,?,?)').run(new Date().toISOString(),name,org,action)
 const doc=()=>JSON.parse(db.query('select doc from esg where id=1').get().doc)
+// Solo exponer totales. Las respuestas, evidencias y datos personales quedan en administración.
+const criteria=JSON.parse(html.match(/const bank=([\s\S]*?)<\/script>/)?.[1]?.trim().replace(/;$/,'')||'[]')
+function coverage(area,label){
+ const sector=area.profile||'General'
+ const qs=criteria.filter(q=>q[4]==='General'||q[4]===sector)
+ const actions=Object.entries(area.actions||{}).filter(([id])=>id.startsWith('manual-')||qs.some(q=>q[0]===id))
+ return {label,sector,total:qs.length,answered:qs.filter(q=>area.answers?.[q[0]]).length,
+  actions:actions.length,finished:actions.filter(([,t])=>t.state==='Cerrada').length}
+}
 function clientView(org){
  const years=[...new Set(org.rows.map(r=>r.date.slice(0,4)))].sort().reverse()
- return {company:org.name,demo:!!org.demo,years:years.map(year=>{
+ const reviews=[coverage(org,'Empresa completa'),...(org.bySite||[]).filter(x=>org.sites.includes(x.site)).map(x=>coverage(x,'Contrato · '+x.site)).filter(x=>x.answered||x.actions)]
+ return {company:org.name,demo:!!org.demo,reviews,years:(years.length?years:['']).map(year=>{
   const rows=org.rows.filter(r=>r.date.startsWith(year))
   return {year,emissions:[1,2,3].map(scope=>{
    const r=rows.filter(x=>x.scope===scope)
