@@ -218,7 +218,12 @@ Bun.serve({port:Number(Bun.env.PORT||3000),maxRequestBodySize:8*1024*1024,async 
  let sid=req.headers.get('cookie')?.match(/(?:^|; )esg=([a-f0-9-]+)/)?.[1]
  let session=sessions.get(sid),authed=session?.until>Date.now()
  if(path==='/equipo'&&!authed)return reply('',303,'text/plain',{Location:'/'})
- if(path==='/'&&!post)return reply(authed?(session.uid?portal:html):login,200,'text/html')
+ if(!post&&(path==='/'||path==='/resultados')){
+  if(!authed)return path==='/'?reply(login,200,'text/html'):reply('',303,'text/plain',{Location:'/'})
+  if(!session.uid)return reply(html,200,'text/html')
+  const role=member(session.uid).role
+  return reply(path==='/'&&['Colaborador','Supervisor'].includes(role)?workPage:portal,200,'text/html')
+ }
  if(path==='/logout'&&post){
   sessions.delete(sid)
   return reply('ok',200,'text/plain',{'Set-Cookie':'esg=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'+(prod?'; Secure':'')})

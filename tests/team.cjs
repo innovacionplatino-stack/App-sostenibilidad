@@ -24,6 +24,36 @@ async function run(){
  for(const d of [user('worker','Colaborador',['Norte']),user('review','Supervisor'),user('viewer','Consulta')])await req('/access',root,d)
  const worker=await login('worker'),boss=await login('review'),viewer=await login('viewer')
  const get=async(path,c)=>(await req(path,c)).json(),api=()=>get('/api',root),team=c=>get('/team',c)
+ const vm=require('node:vm')
+ assert.match(await (await req('/',viewer)).text(),/Portal de resultados/)
+ for(const c of [worker,boss]){
+  assert.match(await (await req('/resultados',c)).text(),/Portal de resultados/)
+  const page=await (await req('/',c)).text()
+  assert.match(page,/id="launch"/)
+  const controls={},nodes={}
+  const element=id=>nodes[id]??={
+   set innerHTML(html){
+    this.html=html
+    for(const m of html.matchAll(/<select required name="(.*?)".*?>(.*?)<\/select>/gs)){
+     const options=[...m[2].matchAll(/<option value="([^"]*)"(.*?)>/g)]
+     controls[m[1]]={value:(options.find(x=>x[2].includes('selected'))||options[0])?.[1]}
+    }
+   },get innerHTML(){return this.html},
+   elements:{namedItem:k=>controls[k]},showModal(){this.open=true},querySelectorAll(){return []}
+  }
+  const ctx=vm.createContext({document:{getElementById:element},location:{search:''},URLSearchParams,window:{addEventListener(){}},fetch:path=>req(path,c)})
+  await vm.runInContext(page.split('<script>')[1].split('</script>')[0],ctx)
+  const links=[...nodes.launch.innerHTML.matchAll(/onclick="([^"]+)"/g)]
+  assert.equal(links.length,c===worker?4:6)
+  assert.equal(nodes.tabs.innerHTML.includes('Revisar'),c===boss)
+  for(const [i,link] of links.entries()){
+   vm.runInContext(link[1],ctx)
+   assert.equal(nodes.box.open,true)
+   assert.equal(controls.kind.value,['Medición','Emisión','Cuestionario','Avance','Indicador','Meta'][i])
+   assert.match(nodes.detail.innerHTML,/<(select|input)/)
+   assert.match(nodes.save.innerHTML,/Enviar a revisión/)
+  }
+ }
  const me=(await team(worker)).me
  assert.equal((await team(worker)).areas.length,1)
  assert.equal((await get('/summary',worker)).years[0].metrics[0].value,null)

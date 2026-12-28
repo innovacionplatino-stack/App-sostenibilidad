@@ -20,8 +20,8 @@ Ejecutar node tests/engine.cjs para probar umbrales y bloqueos. El test usa una 
 El administrador entra como **admin** con su contraseña habitual. Selecciona primero la empresa. En **Usuarios → Crear usuario** asigna un perfil, una clave de 12 a 180 caracteres y un vencimiento. **Usuarios → Permisos** permite actualizar una cuenta existente y cierra sus sesiones. Comparte el acceso por un canal privado.
 
 - **Consulta** permite leer los resultados del ámbito asignado e imprimir el resumen. Las cuentas anteriores mantienen este perfil.
-- **Colaborador** puede guardar borradores y enviar datos desde **Mi trabajo → Nueva entrega**. Para restringir el acceso, desmarca la opción de toda la empresa y marca los contratos autorizados. Para delegar una acción, edítala en Plan de mejora y selecciona la cuenta que registrará avances.
-- **Supervisor** trabaja en toda la empresa asignada. Puede revisar las entregas de otros usuarios y proponer indicadores y metas. Otro supervisor o el administrador debe validar sus propias entregas.
+- **Colaborador** puede guardar borradores y enviar datos desde las tareas de **Mi trabajo** al iniciar sesión. Para restringir el acceso, desmarca la opción de toda la empresa y marca los contratos autorizados. Para delegar una acción, edítala en Plan de mejora y selecciona la cuenta que registrará avances.
+- **Supervisor** entra directamente a la bandeja de revisión y trabaja en toda la empresa asignada. Puede revisar las entregas de otros usuarios y proponer indicadores y metas. Otro supervisor o el administrador debe validar sus propias entregas.
 - **Administrador** revisa desde Inicio → Revisar entregas. Los cambios que realiza directamente en el panel administrativo se aplican de inmediato.
 
 Las cargas del equipo solo afectan los resultados al aprobarse. Quien rechaza debe escribir un motivo. El autor puede corregir y reenviar una nueva entrega conservando el rechazo original. Los adjuntos admitidos son PDF, JPG y PNG de hasta 2 MB. El avance al 100 % queda en revisión para validar el cierre del plan.
